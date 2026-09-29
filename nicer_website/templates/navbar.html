@@ -1,50 +1,18 @@
-<nav class="navbar">
-  <div class="container">
-    <div class="nav-container">
-      <div class="nav-logo">
-        <i class="fas fa-satellite"></i>
-        <span>NASA NICER</span>
-      </div>
+<header class="site-header">
+  <canvas id="header-stellar-wind" aria-hidden="true"></canvas>
+  {% url 'index' as index_url %}
+  <a href="{{ index_url }}" class="header-brand">NASA NICER</a>
 
-      <ul class="nav-menu">
-        {% url 'index' as index_url %}
-        <li>
-          <a href="{{ index_url }}" class="nav-link {% if request.path == index_url %}active{% endif %}">
-            <i class="fas fa-home"></i>
-            Home
-          </a>
-        </li>
+  <nav class="header-nav" aria-label="Primary navigation">
+    <a href="{{ index_url }}" {% if request.path == index_url %}aria-current="page"{% endif %}>Home</a>
 
-        {% url 'file_mgr:directory' '/' as file_mgr_url %}
-        <li>
-          <a href="{{ file_mgr_url }}" class="nav-link {% if request.path == file_mgr_url %}active{% endif %}">
-            <i class="fas fa-folder"></i>
-            Data Browser
-          </a>
-        </li>
+    {% url 'file_mgr:directory' '/' as file_mgr_url %}
+    <a href="{{ file_mgr_url }}" {% if request.path == file_mgr_url %}aria-current="page"{% endif %}>Data Browser</a>
 
-        {% url 'plots:plots' as plots_url %}
-        <li>
-          <a href="{{ plots_url }}" class="nav-link {% if request.path == plots_url %}active{% endif %}">
-            <i class="fas fa-chart-line"></i>
-            Interactive Plots
-          </a>
-        </li>
+    {% url 'plots:plots' as plots_url %}
+    <a href="{{ plots_url }}" {% if request.path == plots_url %}aria-current="page"{% endif %}>Interactive Plots</a>
 
-        {% url 'about' as about_url %}
-        <li>
-          <a href="{{ about_url }}" class="nav-link {% if request.path == about_url %}active{% endif %}">
-            <i class="fas fa-info-circle"></i>
-            About
-          </a>
-        </li>
-
-        <li>
-          <button onclick="openSearchModal()" class="nav-search-btn" title="Search (Ctrl+K)">
-            <i class="fas fa-search"></i>
-          </button>
-        </li>
-      </ul>
-    </div>
-  </div>
-</nav>
+    {% url 'about' as about_url %}
+    <a href="{{ about_url }}" {% if request.path == about_url %}aria-current="page"{% endif %}>About</a>
+  </nav>
+</header>

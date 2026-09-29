@@ -1,5 +1,120 @@
 /* NICER Data Analysis Platform - Plot Styles */
 
+#plot-notifications:has(.plot-notification, .status-operation) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.52rem;
+  margin-bottom: 0.7rem;
+}
+
+.plot-notification {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.63rem;
+  user-select: none;
+}
+
+.plot-notification-text {
+  padding: 0.28rem 0.52rem;
+  color: var(--text-primary, #333);
+}
+
+.plot-notification-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  flex: none;
+  padding: 0.28rem 0.42rem;
+  border: 0;
+  border-left: 1px solid #d1d5db;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ef4444;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.plot-notification-close:hover {
+  background: #fef2f2;
+  color: #ef4444;
+  box-shadow: none;
+  transform: none;
+}
+
+#plot-notifications .status-bar {
+  position: static;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: auto;
+  max-width: 100%;
+  opacity: 1;
+  transform: none;
+}
+
+#plot-notifications .status-bar:empty {
+  display: none;
+}
+
+#plot-notifications .status-operation {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  padding: 0;
+  gap: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 0.63rem;
+}
+
+#plot-notifications .status-message {
+  padding: 0.28rem 0.52rem;
+  flex: none;
+}
+
+#plot-notifications .status-spinner,
+#plot-notifications .status-icon {
+  margin-left: 0.52rem;
+}
+
+#plot-notifications .status-close {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  flex: none;
+  padding: 0.28rem 0.42rem;
+  border: 0;
+  border-left: 1px solid #d1d5db;
+  border-radius: 0;
+  background: transparent;
+  color: #ef4444;
+  font: inherit;
+  font-weight: bold;
+  opacity: 1;
+}
+
+#plot-notifications .status-close:hover {
+  background: #fef2f2;
+  color: #ef4444;
+  box-shadow: none;
+  transform: none;
+}
+
 :root {
   --header-bg: #0b3d91;
   --header-text: #ffffff;
@@ -22,6 +137,7 @@ button {
   flex-grow: 1;
   font-size: var(--major-font-size);
   font-weight: 500;
+  width: 100%;
   padding: 0.75rem 1rem;
   transition: all 0.2s ease;
   cursor: pointer;
@@ -388,7 +504,7 @@ th label {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 400px;
+  min-height: 420px;
   background: var(--bg-color);
   border-radius: 0.75rem;
   color: var(--text-primary);
@@ -595,44 +711,44 @@ th label {
   .info-table {
     min-width: 600px; /* Slightly smaller minimum on mobile but still scrollable */
   }
-
+  
   .actions-container {
     min-width: 110px;
     gap: 4px;
   }
-
+  
   .actions-container button {
     width: 85px; /* Same uniform width as main observation buttons on mobile */
     font-size: 9px;
     padding: 4px 6px;
     gap: 2px;
   }
-
+  
   .actions-container i {
     font-size: 8px;
   }
-
+  
   .gti-table th:last-child,
   .gti-table td:last-child {
     width: 110px;
   }
-
+  
   .obs-row .actions-container {
     min-width: 120px;
     gap: 4px;
   }
-
+  
   .obs-row .actions-container button {
     width: 85px; /* Smaller uniform width for mobile */
     font-size: 9px;
     padding: 4px 6px;
     gap: 2px;
   }
-
+  
   .obs-row .actions-container i {
     font-size: 8px;
   }
-
+  
   /* Slightly adjusted column widths for mobile but maintain readability */
   .obs-id-table th:nth-child(1),
   .obs-id-table td:nth-child(1) {
@@ -658,69 +774,97 @@ th label {
   .obs-id-table td:nth-child(5) {
     width: 110px; /* Source - smaller on mobile */
   }
-
+  
   .obs-id-table th:last-child,
   .obs-id-table td:last-child {
     width: 110px;
   }
 }
 
-/* Additional responsive breakpoint for very small screens */
-@media (max-width: 480px) {
-  .info-container {
-    margin: 1rem 0;
-    border-radius: 0.5rem;
-  }
-
-  .info-table {
-    min-width: 550px; /* Even smaller minimum for very small screens */
-    font-size: 12px; /* Slightly smaller font */
-  }
-
-  .info-table th,
-  .info-table td {
-    padding: 0.5rem 0.25rem; /* More compact padding on very small screens */
-  }
+/* LC Theater Floating Styles (FloatPanel Look) */
+#lc-theater-modal {
+    display: none;
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 700px;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    z-index: 9999;
+    padding: 25px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
 }
 
-/* GTI Cross-Linking Styles */
-.gti-row-highlighted {
-  background-color: #fff3cd !important;
-  border-left: 4px solid #ffc107;
-  transition: background-color 0.3s ease;
-  animation: gtiPulse 1s ease-in-out;
+.theater-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.4);
+    z-index: 9998;
 }
 
-@keyframes gtiPulse {
-  0%,
-  100% {
-    background-color: #fff3cd;
-  }
-  50% {
-    background-color: #ffe69c;
-  }
+#theater-plot-area {
+    width: 100%;
+    height: 420px;
+    background: #fff;
 }
 
-.gti-cross-link-toggle {
-  margin: 10px 0;
-  padding: 8px 16px;
-  background-color: #6c757d;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s;
+#theater-slider {
+    width: 100%;
+    margin-top: 20px;
 }
 
-.gti-cross-link-toggle:hover {
-  background-color: #5a6268;
+.theater-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
 }
 
-.gti-cross-link-toggle.active {
-  background-color: #28a745;
+#theater-status {
+    font-weight: 600;
+    color: #e5e7eb;
 }
 
-.gti-cross-link-toggle.active:hover {
-  background-color: #218838;
+#theater-obsid {
+    font-family: 'Fira Code', monospace;
+    color: #60a5fa;
+    background: rgba(96, 165, 250, 0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.theater-playback-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin-top: 5px;
+}
+
+.theater-btn {
+    background: #333;
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.theater-btn:hover {
+    background: #444;
+}
+
+.theater-btn.active {
+    background: #3b82f6;
+}
+
+.theater-btn i {
+    font-size: 1rem;
 }

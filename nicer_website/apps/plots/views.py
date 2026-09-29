@@ -1,819 +1,1422 @@
-"""
-Main functions for backend functionality of the interactive plot page
-"""
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import re
-import zipfile
-import tempfile
-import logging as log
-from time import time
+import time
+import logging
+import gzip
+from typing import Any
 from pathlib import Path
-from astropy.io import fits
-from dataclasses import dataclass
-from typing import Any, cast, Callable
-
+import tempfile
+import zipfile
 import numpy as np
+from io import BytesIO
+import plotly.graph_objs as go
+import plotly.graph_objects as go_obj
+import plotly.io as pio
+from plotly.offline import plot
+from astropy.io import fits
+from astropy.table import Table
+import warnings
+from astropy.utils.exceptions import AstropyWarning
+from dataclasses import dataclass
+from django.core.cache import cache
+
+import hashlib
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
 from django.conf import settings
 from django.shortcuts import render
-from django.db.models import QuerySet, Q
+from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse, FileResponse
+from django.views.decorators.http import require_POST
 
+# Change the imports to start directly from 'src'
 from nicer_website.apps.file_mgr.models import Item
 from src.apps.plots.spectrum_preprocessing import spectrum_plot
 from src.apps.plots.light_curve_preprocessing import light_curve_plot
 from src.apps.plots.power_density_processing import get_pds_data_and_plot
 from src.apps.plots.summed_spectrum_preprocessing import summed_spectrum_plot
-from src.apps.plots.hardness_intensity_preprocessing import get_hid_data_and_plot
+from src.apps.plots.hardness_intensity_preprocessing import get_hid_data_and_plot, process_lc_file
 from src.utils.background_screening import screen_gti_files, get_screening_summary
 
 
-# Log axis
-# Info field (avg count)
-# Ability to choose grouping binning
+logger = logging.getLogger(__name__)
+warnings.simplefilter('ignore', category=AstropyWarning)
 
-
-@dataclass
-class PlotType:
-    exists: bool
-    min_value: int
-    file_type: str
-    function: Callable
-
-
+# --- RAHUL'S DATACLASS (INTEGRATED) ---
 @dataclass
 class PlotRequest:
-    """
-    Dataclass for plot request parameters.
-
-    Attributes
-    ----------
-    obs_search : bool
-        Flag indicating if the search is by observation ID (True) or source name (False)
-    obs_id : int
-        Observation ID
-    min_value : float
-        Minimum value for adaptive binning or plotting
-    source : str
-        Source name
-    quality : str
-        Pipeline quality
-    gti_query : str | list[str]
-        GTI query string or list of GTIs
-    combined_obs_ids : list[int] | None
-        List of combined observation IDs for multi-observation plots
-    plot_types : list[str] | None
-        List of plot types to generate
-    """
-    obs_search: bool = True
-    obs_id: int | None = None
-    min_value: float = 0
-    source: str = ''
-    quality: str = ''
-    gti_query: str | list[str] = ''
-    combined_obs_ids: list[int] | None = None
-    plot_types: list[str] = None
+    obs_id: str = ""
+    source: str = ""
+    quality: str = "goddard"
+    search_type: str = "obs_id"
+    plot_types: list = None
+    gti_query: str = ""
+    min_value: int = None
     apply_screening: bool = False
     screening_energy_low: float = 2.0
     screening_energy_high: float = 5.0
     screening_min_bad_channels: int = 2
 
-    def __repr__(self) -> str:
-        return (f"PlotRequest({', '.join(
-            f'{key}={value}' for key, value in self.__dict__.items() if value
-        )})")
-
     @classmethod
     def from_request(cls, request: HttpRequest) -> 'PlotRequest':
-        post: dict[str, str] = request.POST.dict()
-        search_type = post.pop('search_type', '')
-        obs_search_raw = post.pop('obs_search', '')
-        min_value_raw = post.pop('min_value', post.pop('binning', ''))
-        if obs_search_raw.lower() in {'true', 'false'}:
-            obs_search = obs_search_raw.lower() == 'true'
-        elif obs_search_raw in {'source', 'obs_id'}:
-            obs_search = obs_search_raw != 'source'
-        elif search_type:
-            obs_search = search_type != 'source'
-        else:
-            obs_search = True
-        try:
-            min_value = float(min_value_raw) if min_value_raw not in {'', None} else 0
-        except (TypeError, ValueError):
-            min_value = 0
-        instance: PlotRequest = cls(
-            obs_search=obs_search,
-            obs_id=int(post.pop('obs_id', 0) or 0),
-            min_value=min_value,
-            source=post.pop('source', ''),
-            quality=post.pop('quality', ''),
-            gti_query=post.pop('gti-search', ''),
-            combined_obs_ids=[
-                int(obs) for obs in post.pop('combined_obs_ids', '').split(',')
-            ] if 'combined_obs_ids' in post else None,
-            apply_screening=post.pop('apply_screening', 'false').lower() == 'true',
-            screening_energy_low=float(post.pop('screening_energy_low', 2.0)),
-            screening_energy_high=float(post.pop('screening_energy_high', 5.0)),
-            screening_min_bad_channels=int(post.pop('screening_min_bad_channels', 2)),
-            plot_types=[],
+        post = request.POST
+        p_types = post.getlist('plot_types')
+        if not p_types:
+            possible_types = ['spectrum', 'summed-spectrum', 'light-curve', 'power-density-spectrum', 'hardness-intensity-diagram', 'global-hid']
+            for pt in possible_types:
+                if post.get(pt) == 'on':
+                    p_types.append(pt.replace('-', '_'))
+
+        return cls(
+            obs_id=post.get('obs_id', ''),
+            source=post.get('source', ''),
+            quality=post.get('quality', 'goddard'),
+            search_type=post.get('search_type', 'obs_id'),
+            plot_types=p_types,
+            gti_query=post.get('gti-search', ''),
+            min_value=int(post.get('min_value')) if post.get('min_value') else None,
+            apply_screening=post.get('apply_screening', 'false').lower() == 'true',
+            screening_energy_low=float(post.get('screening_energy_low', 2.0)),
+            screening_energy_high=float(post.get('screening_energy_high', 5.0)),
+            screening_min_bad_channels=int(post.get('screening_min_bad_channels', 2))
         )
-        for key in post:
-            key = key.replace('-', '_')
 
-            if key == 'csrfmiddlewaretoken':
+
+def _sort_plot_inputs_by_gti(file_paths, gti_numbers, gti_labels):
+    """Keep plot inputs aligned while ordering GTIs numerically per observation."""
+    if not (len(file_paths) == len(gti_numbers) == len(gti_labels)):
+        return file_paths, gti_numbers, gti_labels
+
+    observation_order = {
+        label: index for index, label in enumerate(dict.fromkeys(gti_labels))
+    }
+    rows = zip(file_paths, gti_numbers, gti_labels)
+    ordered_rows = sorted(
+        rows,
+        key=lambda row: (observation_order[row[2]], int(row[1])),
+    )
+    if not ordered_rows:
+        return [], [], []
+
+    paths, numbers, labels = zip(*ordered_rows)
+    return list(paths), list(numbers), list(labels)
+
+# --- YOUR HELPER FUNCTION FOR GLOBAL HID (Single Point) ---
+def get_global_hid_point_plot(min_value, obs_id, file_paths, gti_numbers, output_type='div', **kwargs):
+    try:
+        all_hardness = []
+        all_intensity = []
+        logger.info(f"--- Processing Global HID for {obs_id} ---")
+
+        for fp in file_paths:
+            if not os.path.exists(fp): continue
+            try:
+                # Unpack 4 values (time, soft, hard, intensity)
+                t, s, h, i = process_lc_file(fp)
+                # Calculate Hardness Ratio (Hard / Soft)
+                with np.errstate(divide='ignore', invalid='ignore'):
+                    h_ratio = h / s
+
+                valid_mask = np.isfinite(h_ratio) & np.isfinite(i) & (h_ratio > 0) & (i > 0)
+                if np.any(valid_mask):
+                   all_hardness.extend(h_ratio[valid_mask]) # Standardized calculated ratio
+                   all_intensity.extend(i[valid_mask])       # Unpacked intensity array
+
+            except Exception as e:
+                logger.warning(f"Skip file {fp} due to: {e}")
                 continue
-            if key == 'plot_type':
-                instance.plot_types.append(post[key].replace('-', '_'))
-            if key not in PLOTS:
-                LOGGER.error(f'Invalid plot type in HTTP request: {key}')
+        
+        if not all_hardness:
+             return f"<div style='padding:20px; text-align:center; color: #666;'>No valid data extracted for Global HID.</div>"
+
+        avg_hardness = np.mean(all_hardness)
+        avg_intensity = np.mean(all_intensity)
+
+        trace = go.Scatter(
+            x=[avg_hardness], y=[avg_intensity], mode='markers+text',
+            text=[f"<b>{obs_id}</b>"], textposition="top center",
+            marker=dict(size=18, color='red', symbol='circle', line=dict(width=2, color='black')),
+            hoverinfo='text+x+y',
+            hovertext=f"ObsID: {obs_id}<br>Avg Hardness: {avg_hardness:.3f}<br>Avg Intensity: {avg_intensity:.2f}",
+            name=f'{obs_id}'
+        )
+        layout = go.Layout(
+            title=dict(text=f'Global Average HID: {obs_id}', x=0.5),
+            xaxis=dict(title=r'$\text{Hardness}\ (4-12\ keV / 2-4\ keV)$', zeroline=False),
+            yaxis=dict(title=r'$\text{Intensity}\ (counts/s)$', type='log'),
+            hovermode='closest', width=420, height=350, template='plotly_white', font=dict(size=9)
+        )
+        fig = go.Figure(data=[trace], layout=layout)
+        if output_type == 'dict':
+            import json
+            return json.loads(fig.to_json())
+        return plot(fig, output_type='div', include_plotlyjs=False, config={'displaylogo': False, 'responsive': True})
+    except Exception as e:
+        logger.error(f"Error generating global HID point: {e}")
+        return f"<div style='color:red'>Error: {str(e)}</div>"
+
+def get_global_lc_point_plot(min_value, obs_id, file_paths, gti_numbers, output_type='div', **kwargs):
+    try:
+        all_time = []
+        all_intensity = []
+        logger.info(f"--- Processing Global LC for {obs_id} ---")
+
+        for fp in file_paths:
+            if not os.path.exists(fp): continue
+            try:
+                # Unpack 4 values (time, soft, hard, intensity)
+                t, s, h, i = process_lc_file(fp)
+
+                valid_mask = np.isfinite(t) & np.isfinite(i) & (i > 0)
+                if np.any(valid_mask):
+                   all_time.extend(t[valid_mask])
+                   all_intensity.extend(i[valid_mask])
+
+            except Exception as e:
+                logger.warning(f"Skip file {fp} due to: {e}")
                 continue
-            instance.plot_types.append(key)
-        return instance
+        
+        if not all_intensity:
+             return f"<div style='padding:20px; text-align:center; color: #666;'>No valid data extracted for Global LC.</div>"
 
+        avg_time = np.mean(all_time)
+        avg_intensity = np.mean(all_intensity)
 
-PLOTS: dict[str, PlotType] = {
-    'spectrum': PlotType(False, 0, 'jsgrp', spectrum_plot),
-    'light_curve': PlotType(False, 100, 'lc.gz', light_curve_plot),
-    'summed_spectrum': PlotType(False, 0, 'jsgrp', summed_spectrum_plot),
-    'power_density_spectrum': PlotType(False, 10, 'pds', get_pds_data_and_plot),
-    'hardness_intensity_diagram': PlotType(False, 25, 'lc.gz', get_hid_data_and_plot),
+        trace = go.Scatter(
+            x=[avg_time], y=[avg_intensity], mode='markers+text',
+            text=[f"<b>{obs_id}</b>"], textposition="top center",
+            marker=dict(size=18, color='blue', symbol='circle', line=dict(width=2, color='black')),
+            hoverinfo='text+x+y',
+            hovertext=f"ObsID: {obs_id}<br>Avg Time: {avg_time:.2f}<br>Avg Intensity: {avg_intensity:.2f}",
+            name=f'{obs_id}'
+        )
+        layout = go.Layout(
+            title=dict(text=f'Global Average LC: {obs_id}', x=0.5),
+            xaxis=dict(title=r'$\text{Time (s)}$', zeroline=False),
+            yaxis=dict(title=r'$\text{Intensity}\ (counts/s)$'),
+            hovermode='closest', width=420, height=350, template='plotly_white', font=dict(size=9)
+        )
+        fig = go.Figure(data=[trace], layout=layout)
+        
+        if output_type == 'dict':
+            import json
+            return json.loads(fig.to_json())
+        return plot(fig, output_type='div', include_plotlyjs=False, config={'displaylogo': False, 'responsive': True})
+        
+    except Exception as e:
+        logger.error(f"Error generating global LC point: {e}")
+        return f"<div style='color:red'>Error: {str(e)}</div>"
+    
+def calculate_default_binning(file_path, plot_type):
+    """
+    Calculate default binning to reduce number of plotted points for faster rendering.
+    Target: ~500-1000 points per plot for optimal performance.
+    """
+    try:
+        if not file_path or not os.path.exists(file_path) or os.path.getsize(file_path) == 0:
+            return None
+
+        from astropy.io import fits
+        if plot_type in ['spectrum', 'summed_spectrum']:
+            with fits.open(file_path) as hdul:
+                if len(hdul) > 1 and 'SPECTRUM' in hdul:
+                    counts = hdul['SPECTRUM'].data['COUNTS']
+                    total_bins = len(counts)
+                    max_counts = np.max(counts)
+                    target_points = 500
+                    bin_factor = max(1, total_bins // target_points)
+                    min_counts = max(1, int(max_counts * 0.01))
+                    return max(bin_factor, min_counts)
+                    
+        elif plot_type == 'light_curve':
+            # LC files are often gzipped ASCII, not always FITS
+            if file_path.endswith('.lc.gz'):
+                return 80 # Default for LC
+                
+            with fits.open(file_path) as hdul:
+                if len(hdul) > 1 and 'RATE' in hdul:
+                    rate = hdul['RATE'].data['RATE']
+                    total_bins = len(rate)
+                    mean_rate = np.mean(rate)
+                    target_bins = 100
+                    bins_to_combine = max(1, total_bins // target_bins)
+                    min_bins_for_100_counts = max(1, int(100 / mean_rate)) if mean_rate > 0 else 1
+                    return max(bins_to_combine, min_bins_for_100_counts)
+                    
+        elif plot_type == 'power_density_spectrum':
+            return 15 # Default significance threshold for PDS
+            
+    except Exception:
+        # Silently fail, fallback to PLOTS default
+        pass
+    return None
+
+PLOTS: dict[str, dict[str, Any]] = {
+   'spectrum': {'exists': False, 'min_value': None, 'file_type': '.jsgrp', 'function': spectrum_plot},
+   'summed_spectrum': {'exists': False, 'min_value': None, 'file_type': '.jsgrp', 'function': summed_spectrum_plot},
+   'light_curve': {'exists': False, 'min_value': 100, 'file_type': '.lc.gz', 'function': light_curve_plot},
+   'power_density_spectrum': {'exists': False, 'min_value': 10, 'file_type': '-bin.pds', 'function': get_pds_data_and_plot},
+   'hardness_intensity_diagram': {'exists': False, 'min_value': 25, 'file_type': '.lc.gz', 'function': get_hid_data_and_plot},
+   'global_hid': {'exists': False, 'min_value': 1, 'file_type': '.lc.gz', 'function': get_global_hid_point_plot},
+   'global_lc': {'exists': False, 'min_value': 1, 'file_type': '.lc.gz', 'function': get_global_lc_point_plot},
 }
-LOGGER: log.Logger = log.getLogger(__name__)
 
+def plot_gti(request: HttpRequest) -> JsonResponse:
+    # 1. Fetch raw strings from POST
+    obs_id_raw: str = request.POST.get('obs_id', '')
+    quality: str = request.POST.get('quality', '')
+    plot_type_raw: str = request.POST.get('plot_type', '')
+    gti_query_str: str = request.POST.get('gti-search', '')
+    requested_min_value_str = request.POST.get('min_value')
+    output_format = request.POST.get('format', 'div')
+    search_type = request.POST.get('search_type', 'obs_id')
 
-def process_obs_id_search(plot_req: PlotRequest) -> JsonResponse | None:
-    """
-    Processes the observation ID search from either a provided observation ID or source name.
-    If multiple observations are found for a source, returns a JSON response with the options.
-    If no observation IDs are found, returns a JSON response with an error message.
+    # 2. Basic Validation
+    if not obs_id_raw or not plot_type_raw:
+        return JsonResponse({'error': 'Missing params'}, status=400)
 
-    Parameters
-    ----------
-    plot_req : PlotRequest
-        Plot request containing either an observation ID or source name and a flag indicating if the
-        search is by observation ID or source name
+    # 3. Clean and Normalize Plot Type (Fixes the UnboundLocalError)
+    # Strip prefixes and handle hyphens/underscores consistently
+    # Improved normalization to handle "combined-" prefixes and "-comparison" suffixes
+    plot_type = plot_type_raw.replace('combined_', '').replace('combined-', '')
+    plot_type = plot_type.replace('_comparison', '').replace('-comparison', '')
+    plot_type = plot_type.replace('-', '_')
+    
+    if plot_type not in PLOTS:
+        return JsonResponse({'error': f'Invalid plot type: {plot_type_raw}'}, status=400)
 
-    Returns
-    -------
-    JsonResponse | None
-        JsonResponse with multiple observation options or error message, or None if a single
-        observation ID is successfully found
-    """
-    obs_ids: list[dict[str, int | str | None]] = []
+    # 4. Handle Observation IDs (Combined-Aware)
+    # Split "113,114" into ["113", "114"]
+    obs_id_list = [oid.strip() for oid in obs_id_raw.split(',') if oid.strip()]
 
-    if plot_req.obs_search and plot_req.obs_id:
-        return None
-    if not plot_req.obs_search and plot_req.source:
+    # Parse Screening Toggles
+    apply_screening = request.POST.get('apply_screening', 'false').lower() == 'true'
+    try:
+        screening_energy_low = float(request.POST.get('screening_energy_low', 2.0))
+        screening_energy_high = float(request.POST.get('screening_energy_high', 5.0))
+        screening_min_bad_channels = int(request.POST.get('screening_min_bad_channels', 2))
+    except (ValueError, TypeError):
+        screening_energy_low, screening_energy_high, screening_min_bad_channels = 2.0, 5.0, 2
+
+    # Set min_value logic
+    default_min_value = PLOTS[plot_type].get('min_value')
+    try:
+        min_value = int(requested_min_value_str) if requested_min_value_str else default_min_value
+    except ValueError:
+        min_value = default_min_value
+
+    # 5. Locate Files across ALL provided Observation IDs
+    final_file_paths_to_plot = []
+    final_gti_numbers_for_plot_func = []
+    final_gti_labels_for_plot_func = []
+
+    # Parse requested GTIs (e.g., "0,1,2-5" or "12345-0,67890-1")
+    gti_list_parsed: list[int] = []
+    gti_specifiers = {}
+
+    if gti_query_str:
+        is_obsid_gti_format = False
+        if '-' in gti_query_str:
+            is_obsid_gti_format = any(len(part.split('-')[0].strip()) > 2 for part in gti_query_str.split(','))
+
+        if is_obsid_gti_format:
+            parts = gti_query_str.split(',')
+            for part in parts:
+                match = re.match(r'(\d+)-(\d+)', part.strip())
+                if match:
+                    obs_id_str, gti_num_str = match.groups()
+                    gti_num = int(gti_num_str)
+                    if obs_id_str not in gti_specifiers:
+                        gti_specifiers[obs_id_str] = []
+                    gti_specifiers[obs_id_str].append(gti_num)
+        else:
+            processed_parts = re.sub(r'[^\d,-]', '', gti_query_str).split(',')
+            for part in processed_parts:
+                if not part: continue
+                if '-' in part:
+                    try:
+                        start, end = map(int, part.split('-'))
+                        if start > end: start, end = end, start
+                        gti_list_parsed.extend(range(start, end + 1))
+                    except ValueError: continue
+                elif part.isdigit():
+                    gti_list_parsed.append(int(part))
+            gti_list_parsed = sorted(list(set(gti_list_parsed)))
+
+    # 6. File Discovery Loop (The fix for the Path Construction Error)
+    # We look into each observation's 'jspipe' directory separately
+    for oid in obs_id_list:
+        rel_path = os.path.join(oid, 'jspipe')
+        full_dir_path = os.path.join(settings.DATA_DIR, rel_path)
+        # Filter for quality/type and exclude BAND files to prevent duplicate legend entries
+        plot_files_qs = Item.objects.filter(
+            path=rel_path,
+            name__contains=quality
+        ).filter(
+            name__contains=PLOTS[plot_type]['file_type']
+        ).exclude(name__regex=r'_BAND\d+').order_by('name')
+
+        if gti_specifiers and oid in gti_specifiers:
+            gtis_to_process = gti_specifiers[oid]
+        elif gti_list_parsed:
+            gtis_to_process = gti_list_parsed
+        else:
+            gtis_to_process = []
+
+        if gtis_to_process:
+            for gti_num in gtis_to_process:
+                file_match = plot_files_qs.filter(name__regex=fr'GTI0*{gti_num}([^\d]|$)').first()
+                if file_match:
+                    final_file_paths_to_plot.append(os.path.join(full_dir_path, file_match.name))
+                    final_gti_numbers_for_plot_func.append(gti_num)
+                    final_gti_labels_for_plot_func.append(oid)
+        else:
+            # Initial Load Behavior: If no specific GTI is requested, include ALL files for this ObsID
+            for item in plot_files_qs:
+                final_file_paths_to_plot.append(os.path.join(full_dir_path, item.name))
+                match = re.search(r'GTI(0*)(\d+)', item.name)
+                final_gti_numbers_for_plot_func.append(int(match.group(2)) if match else 0)
+                final_gti_labels_for_plot_func.append(oid)
+
+    if not final_file_paths_to_plot:
+        return JsonResponse({'error': f'No data files found for {obs_id_raw}'}, status=404)
+
+    final_file_paths_to_plot, final_gti_numbers_for_plot_func, final_gti_labels_for_plot_func = (
+        _sort_plot_inputs_by_gti(
+            final_file_paths_to_plot,
+            final_gti_numbers_for_plot_func,
+            final_gti_labels_for_plot_func,
+        )
+    )
+
+    # 7. Apply Background Screening (Optional)
+    screening_summary = None
+    bg_dash = 'solid'
+    if apply_screening and plot_type in ['spectrum', 'summed_spectrum']:
+        screened_files, screened_gtis, screening_results = screen_gti_files(
+            final_file_paths_to_plot, final_gti_numbers_for_plot_func,
+            energy_low=screening_energy_low, energy_high=screening_energy_high, min_bad_channels=screening_min_bad_channels
+        )
+        screening_summary = get_screening_summary(screening_results)
+        if screened_files:
+            # Need to filter labels as well to match screened files
+            new_labels = []
+            for sf in screened_files:
+                # Find matching index in original list
+                for idx, orig_f in enumerate(final_file_paths_to_plot):
+                    if sf == orig_f:
+                        new_labels.append(final_gti_labels_for_plot_func[idx])
+                        break
+            final_file_paths_to_plot, final_gti_numbers_for_plot_func = screened_files, screened_gtis
+            final_gti_labels_for_plot_func = new_labels
+        else:
+            screening_summary['all_failed'] = True
+            bg_dash = 'dash'
+
+    # 8. Generate Final Plot HTML
+    try:
+        plot_func = PLOTS[plot_type]['function']
+        # Pass output_type if function supports it
+        kwargs = {}
+        if output_format == 'json':
+            kwargs['output_type'] = 'dict'
+        
+        # Always pass gti_labels to support combined/multi-obs plotting
+        kwargs['gti_labels'] = final_gti_labels_for_plot_func
+
+        if plot_type in ('spectrum', 'summed_spectrum'):
+            # Use raw obs_id string for title generation, but the gathered file list for data
+            plot_divs_result = plot_func(min_value, obs_id_raw, final_file_paths_to_plot, final_gti_numbers_for_plot_func, bg_dash=bg_dash, **kwargs)
+        else:
+            plot_divs_result = plot_func(min_value, obs_id_raw, final_file_paths_to_plot, final_gti_numbers_for_plot_func, **kwargs)
+            
+        response_data = {'plotDivs': [plot_divs_result]}
+        if screening_summary:
+            response_data['screeningSummary'] = screening_summary
+            
+        response_data['gtiQuery'] = gti_query_str
+        response_data['plotType'] = plot_type
+            
+        return JsonResponse(response_data)
+        
+    except Exception as e:
+        logger.exception(f"[plot_gti] Error generating plot: {e}")
+        return JsonResponse({'error': f'Internal Error: {str(e)}'}, status=500)
+    
+
+@require_POST
+def plot_single_gti(request: HttpRequest) -> JsonResponse:
+    try:
+        obs_id: str = request.POST.get('obs_id', '')
+        quality: str = request.POST.get('quality', '')
+        start_time_str: str = request.POST.get('start_time')
+        stop_time_str: str = request.POST.get('stop_time')
+
+        if not all([obs_id, quality, start_time_str, stop_time_str]):
+            return JsonResponse({'error': 'Missing required parameters.'}, status=400)
+
+        start_time = float(start_time_str)
+        stop_time = float(stop_time_str)
+        
+        plot_type = 'light_curve'
+        plot_info = PLOTS.get(plot_type)
+        if not plot_info:
+            return JsonResponse({'error': 'Light curve plot type not configured.'}, status=500)
+
+        min_value = plot_info.get('min_value', 100)
+
+        rel_dir_path = os.path.join(obs_id, 'jspipe')
+        file_item = Item.objects.filter(
+            path=rel_dir_path,
+            type=Item.item_type[1][0],
+            name__contains=quality,
+        ).filter(name__contains=plot_info['file_type']).first()
+
+        if not file_item:
+            return JsonResponse({'error': f'No light curve file found for ObsID {obs_id} with quality {quality}.'}, status=404)
+
+        full_path = os.path.join(settings.DATA_DIR, rel_dir_path, file_item.name)
+        
+        plot_div = light_curve_plot(
+            min_value=min_value,
+            obs_id=f"{obs_id} (GTI)",
+            data_paths=[full_path],
+            gti_numbers=[0],
+            gti_labels=[obs_id],
+            start_time=start_time,
+            stop_time=stop_time
+        )
+        
+        return JsonResponse({'plot_div': plot_div})
+
+    except ValueError:
+        return JsonResponse({'error': 'Invalid time format. Start and stop time must be numbers.'}, status=400)
+    except Exception as e:
+        logger.exception(f"[plot_single_gti] Error: {e}")
+        return JsonResponse({'error': f'An unexpected error occurred: {str(e)}'}, status=500)
+
+# ---------------------------------------------------------------------
+# Handles BOTH Combined Plotting (Loop) AND Standard Search (Fallback)
+# ---------------------------------------------------------------------
+def plot_data(request: HttpRequest) -> JsonResponse:
+    # UPGRADED TO USE PlotRequest Class
+    req = PlotRequest.from_request(request)
+    logger.info(f"[plot_data] Processing {req.obs_id}")
+    
+    raw_obs_id_input = req.obs_id
+    source = req.source
+    quality = req.quality
+    search_type = req.search_type
+    plot_types = req.plot_types
+    gti_query_str = req.gti_query
+
+    # --- SOURCE SEARCH RESTORED ---
+    if search_type == 'source' and source:
         obs_items = Item.objects.filter(
-            source=plot_req.source,
-            type=Item.dir,
-        ).values('obs_id', 'source').distinct()
+            source__icontains=source,
+            type=Item.item_type[1][0],
+        ).values('path', 'source').distinct()
 
+        obs_ids = []
         for item in obs_items:
-            obs_ids.append({'obs_id': item['obs_id'], 'source': item['source']})
+            try:
+                path_parts = item['path'].split(os.path.sep)
+                if len(path_parts) > 0 and path_parts[0].isdigit():
+                    obs_ids.append({'obs_id': path_parts[0], 'source': item['source']})
+            except Exception:
+                continue
+
+        seen = set()
+        unique_obs_ids = []
+        for d in obs_ids:
+            if d['obs_id'] not in seen:
+                unique_obs_ids.append(d)
+                seen.add(d['obs_id'])
+        obs_ids = unique_obs_ids
 
         if len(obs_ids) > 1:
             return JsonResponse({
                 'multiple_observations': True,
                 'obs_ids': obs_ids,
-                'source': plot_req.source,
+                'source': source
             })
 
-        plot_req.obs_id = cast(int | None, obs_ids[0]['obs_id'])
+        if obs_ids:
+            raw_obs_id_input = obs_ids[0]['obs_id']
 
-    if not plot_req.obs_id:
-        return JsonResponse({
-            'error': f'No observable data found for {
-                f'observation ID: {plot_req.obs_id}' if plot_req.obs_search else
-                f'source: {plot_req.source}'
-            }'
-        })
-    return None
+    # --- GTI PARSING RESTORED ---
+    gti_specifiers = {} 
+    gti_list_parsed: list[int] = [] 
+
+    if gti_query_str:
+        is_obsid_gti_format = False
+        if '-' in gti_query_str:
+            is_obsid_gti_format = any(len(part.split('-')[0].strip()) > 2 for part in gti_query_str.split(','))
+
+        if is_obsid_gti_format:
+            parts = gti_query_str.split(',')
+            for part in parts:
+                match = re.match(r'(\d+)-(\d+)', part.strip())
+                if match:
+                    obs_id_str, gti_num_str = match.groups()
+                    gti_num = int(gti_num_str)
+                    if obs_id_str not in gti_specifiers:
+                        gti_specifiers[obs_id_str] = []
+                    gti_specifiers[obs_id_str].append(gti_num)
+        else: 
+            processed_gti_query_parts = re.sub(r'[^\d,-]', '', gti_query_str).split(',')
+            for gti_val_part in processed_gti_query_parts:
+                if not gti_val_part: continue
+                if '-' in gti_val_part:
+                    start, end = map(int, gti_val_part.split('-'))
+                    if start > end: start, end = end, start
+                    gti_list_parsed.extend(range(start, end + 1))
+                elif gti_val_part.isdigit(): gti_list_parsed.append(int(gti_val_part))
+            if gti_list_parsed:
+                gti_list_parsed = sorted(list(set(gti_list_parsed)))
+
+    # --- SCREENING TOGGLES (Using req object) ---
+    apply_screening = req.apply_screening
+    screening_energy_low = req.screening_energy_low
+    screening_energy_high = req.screening_energy_high
+    screening_min_bad_channels = req.screening_min_bad_channels
+
+    if request.POST.get('get_detailed_info') == 'true':
+        target_id = raw_obs_id_input.split(',')[0].strip() if ',' in raw_obs_id_input else raw_obs_id_input
+        dir_path = os.path.join(settings.DATA_DIR, target_id, 'jspipe')
+        files = Item.objects.filter(name__contains=quality, path__startswith=os.path.join(target_id, 'jspipe'), type=Item.item_type[1][0]).order_by('name')
+        
+        infos = []
+        try:
+            file_names = np.array(files.filter(name__contains='BGDATA.summary').values_list('name', flat=True))
+            if file_names.size > 0:
+                indices = np.argsort([int(re.search(r'GTI(\d+)', fn).group(1)) for fn in file_names])
+                for gti_file_name in file_names[indices]:
+                    gti_number = int(re.search(r'GTI(\d+)', gti_file_name).group(1))
+                    file_name_on_disk = re.sub(r'js_\d+_', f'js_{target_id}_', gti_file_name)
+                    full_path = os.path.join(dir_path, file_name_on_disk)
+                    if os.path.exists(full_path):
+                        info = np.char.replace(np.loadtxt(full_path, dtype=str, unpack=True), "'", '')
+                        info_dict = dict(zip(*info))
+                        info_dict['GTI'] = gti_number 
+                        infos.append(info_dict)
+        except Exception as e:
+             logger.error(f"Error reading summary files: {e}")
+             return JsonResponse({'error': 'Failed to read GTI summary data.'}, status=500)
+        return JsonResponse({'info': infos})
+
+    if plot_types:
+        if ',' in raw_obs_id_input:
+            obs_id_list = [x.strip() for x in raw_obs_id_input.split(',')]
+        else:
+            obs_id_list = [raw_obs_id_input]
+
+        if gti_specifiers:
+            obs_id_list = [obsid for obsid in obs_id_list if obsid in gti_specifiers]
+            
+        plot_divs: list[str] = []
+        max_gtis: list[int] = [] 
+        screening_summaries = {}
+        default_binnings = {}
+
+        for plot_type in plot_types:
+            plot_type_key = plot_type.replace('-', '_')
+            if plot_type_key not in PLOTS: continue
+            
+            plot_info = PLOTS[plot_type_key]
+            all_file_paths_combined = []
+            all_gti_numbers_combined = []
+            all_gti_labels_combined = []
+            current_max_gti = 0
+
+            t0_db = time.time()
+            # BULK DB FIX: One query for ALL obs_ids instead of N separate queries
+            all_rel_paths = [os.path.join(oid, 'jspipe') for oid in obs_id_list]
+            all_files_bulk = Item.objects.filter(
+                path__in=all_rel_paths,
+                name__contains=quality,
+                type=Item.item_type[1][0]
+            ).filter(
+                name__contains=plot_info['file_type']
+            ).exclude(name__regex=r'_BAND\d+').order_by('name')
+            # Group by obs_id in Python — zero extra DB hits
+            files_by_obs = {}
+            for item in all_files_bulk:
+                obs_key = item.path.replace('\\', '/').split('/')[0]
+                files_by_obs.setdefault(obs_key, []).append(item)
+            logger.info(f"[TIMING] plot_data bulk DB ({plot_type_key}) for {len(obs_id_list)} obs_ids: {time.time()-t0_db:.3f}s")
+
+            for single_obs_id in obs_id_list:
+                single_obs_dir = os.path.join(settings.DATA_DIR, single_obs_id, 'jspipe')
+                file_items = files_by_obs.get(single_obs_id, [])
+
+                if not file_items:
+                    continue
+
+                gtis_to_process = []
+                if gti_specifiers:
+                    gtis_to_process = gti_specifiers.get(single_obs_id, [])
+                elif gti_list_parsed:
+                    gtis_to_process = gti_list_parsed
+
+                # Ensure this block is collecting files from ALL obs_ids in the list
+                if plot_type_key in ('global_hid', 'global_lc'):
+                    for file_item in sorted(file_items, key=lambda x: x.name):
+                       all_file_paths_combined.append(os.path.join(single_obs_dir, file_item.name))
+                       all_gti_labels_combined.append(single_obs_id)
+                       gti_match = re.search(r'GTI(\d+)', file_item.name)
+                       if gti_match: 
+                          all_gti_numbers_combined.append(int(gti_match.group(1)))
+                          
+                elif gtis_to_process: 
+                    # For specific GTI filtering, do a targeted in-memory match
+                    for gti_num in gtis_to_process:
+                        pattern = re.compile(fr'GTI0*{gti_num}([^\d]|$)')
+                        file_match_item = next((it for it in file_items if pattern.search(it.name)), None)
+                        if file_match_item:
+                            all_file_paths_combined.append(os.path.join(single_obs_dir, file_match_item.name))
+                            all_gti_numbers_combined.append(gti_num)
+                            all_gti_labels_combined.append(single_obs_id)
+                else: 
+                    for file_item in sorted(file_items, key=lambda x: x.name):
+                        all_file_paths_combined.append(os.path.join(single_obs_dir, file_item.name))
+                        all_gti_labels_combined.append(single_obs_id)
+                        gti_match = re.search(r'GTI(\d+)', file_item.name)
+                        if gti_match: 
+                            val = int(gti_match.group(1))
+                            all_gti_numbers_combined.append(val)
+                            if val > current_max_gti: current_max_gti = val
 
 
-def process_plots(
-        files: QuerySet[Item],
-        plot_req: PlotRequest,
-        labels: list[str] | None = None):
-    ti: float
-    plot_type: str
-    max_gti: list[int] = []
-    plot_divs: list[str] = []
-    default_binnings: dict[str, int] = {}
-    screening_summaries: dict = {}
-    plot_files: QuerySet[Item]
-    plot: PlotType
+            max_gtis.append(current_max_gti)
 
-    if not plot_req.plot_types:
-        return [], [], {}, {}
+            if not all_file_paths_combined:
+                continue
 
-    for plot_type, plot in PLOTS.items():
-        if not plot_type in plot_req.plot_types:
-            continue
-
-        LOGGER.info(f'Processing plot type: {plot_type}')
-        plot.exists = True
-        plot_files = files.filter(
-            file_type=plot.file_type,
-        ).exclude(name__regex=r'_BAND\d+')
-
-        if plot_files.exists():
-            ti = time()
-            plot_files = plot_files.order_by('gti')
-            max_gti.append(
-                plot_files.exclude(gti__isnull=True).values('gti').distinct().count()
+            all_file_paths_combined, all_gti_numbers_combined, all_gti_labels_combined = (
+                _sort_plot_inputs_by_gti(
+                    all_file_paths_combined,
+                    all_gti_numbers_combined,
+                    all_gti_labels_combined,
+                )
             )
 
-            final_file_paths = [os.path.join(
-                settings.DATA_DIR,
-                str(file.obs_id),
-                'jspipe',
-                file.name,
-            ) for file in plot_files]
-            final_gti_numbers = list(plot_files.values_list('gti', flat=True))
-
-            # calculate default binning
-            calculated_default = calculate_default_binning(final_file_paths[0], plot_type)
-            default_binnings[plot_type] = calculated_default
-            default_binnings[plot_type.replace('_', '-')] = calculated_default
-            if plot_type == 'hardness_intensity_diagram':
-                default_binnings['time'] = calculated_default
-
-            use_min_value = plot_req.min_value if plot_req.min_value else calculated_default
+            calc_min = calculate_default_binning(all_file_paths_combined[0], plot_type_key)
+            actual_min_value = req.min_value if req.min_value else (calc_min if calc_min is not None else plot_info['min_value'])
+            default_binnings[plot_type_key] = actual_min_value
 
             bg_dash = 'solid'
-            if plot_req.apply_screening and plot_type in ['spectrum', 'summed_spectrum']:
+            if apply_screening and plot_type_key in ['spectrum', 'summed_spectrum', 'power_density_spectrum']:
                 passed_files, passed_gtis, results = screen_gti_files(
-                    final_file_paths,
-                    final_gti_numbers,
-                    energy_low=plot_req.screening_energy_low,
-                    energy_high=plot_req.screening_energy_high,
-                    min_bad_channels=plot_req.screening_min_bad_channels
+                    all_file_paths_combined, all_gti_numbers_combined,
+                    energy_low=screening_energy_low, energy_high=screening_energy_high, min_bad_channels=screening_min_bad_channels
                 )
-                summary = get_screening_summary(results)
-                screening_summaries[plot_type.replace('_', '-')] = summary
-
+                
+                screening_summaries[plot_type_key] = get_screening_summary(results)
+                
                 if passed_files:
-                    final_file_paths = passed_files
-                    final_gti_numbers = passed_gtis
+                    # Filter labels to match screened files
+                    new_labels = []
+                    for pf in passed_files:
+                        for idx, orig_f in enumerate(all_file_paths_combined):
+                            if pf == orig_f:
+                                new_labels.append(all_gti_labels_combined[idx])
+                                break
+                    all_file_paths_combined = passed_files
+                    all_gti_numbers_combined = passed_gtis
+                    all_gti_labels_combined = new_labels
                 else:
-                    bg_dash = 'dash'
-                    summary['all_failed'] = True
+                    bg_dash = 'dash' 
+                    screening_summaries[plot_type_key]['all_failed'] = True
 
-            kwargs = {}
-            if plot_type in ['spectrum', 'summed_spectrum']:
-                kwargs['bg_dash'] = bg_dash
+            try:
+                t0_plot = time.time()
+                is_theater = request.POST.get('is_theater') == 'true'
+                playlist_str = request.POST.get('playlist', '')
+                
+                # Plotly HTML Cache Check
+                cache_key_raw = f"legend_order_v2_{plot_type_key}_{','.join(obs_id_list)}_{actual_min_value}_{quality}_{gti_query_str}_{apply_screening}_{playlist_str}_{is_theater}"
+                cache_key = 'plot_html_' + hashlib.md5(cache_key_raw.encode('utf-8')).hexdigest()
+                plot_div = cache.get(cache_key)
 
-            plot_div = plot.function(
-                use_min_value,
-                ' '.join(map(str, plot_req.combined_obs_ids)) if plot_req.combined_obs_ids else
-                plot_req.obs_id,
-                final_file_paths,
-                final_gti_numbers,
-                gti_labels=labels,
-                **kwargs
-            )
-            LOGGER.info(f'{plot_type} function completed in {time() - ti:.3f}s')
-            plot_divs.append(plot_div)
-        else:
-            LOGGER.warning(f'No files found for plot type: {plot_type}')
-    return max_gti, plot_divs, default_binnings, screening_summaries
-
-
-def interactive_plot(request: HttpRequest) -> HttpResponse:
-    """
-    Loads the interactive plot page
-
-    Parameters
-    ----------
-    request : HttpRequest
-        Request for the interactive plot page
-
-    Returns
-    -------
-    HttpResponse
-        Interactive plot page
-    """
-    return render(request, 'plots/plot.html', {
-        'plot_divs': None,
-        # 'quality': 'gold',  # Default to gold quality
-    })
-
-
-def parse_num_query(num_query: str) -> list[int]:
-    """
-    Parses a number query string into a list of numbers.
-
-    Parameters
-    ----------
-    num_query : str
-        Number query string containing individual numbers and/or ranges (e.g. "1,3-5,7")
-
-    Returns
-    -------
-    list[int]
-        List of numbers extracted from the query
-    """
-    end: int
-    start: int
-    nums: list[int] = []
-    parts: list[str] = re.sub(r'[^\d,-]', '', num_query).split(',')
-
-    for part in parts:
-        if re.match(r'^\d+-\d+$', part):
-            start, end = map(int, part.split('-'))
-            nums.extend(range(start, end + 1))
-        elif part.isdigit():
-            nums.append(int(part))
-    return sorted(set(nums))
-
-
-def calculate_default_binning(file_path, plot_type):
-    """
-    Calculate default binning to reduce number of plotted points for faster rendering.
-    Target: ~500-1000 points per plot for optimal performance.
-
-    Parameters
-    ----------
-    file_path : str
-        Path to the data file
-    plot_type : str
-        Type of plot (spectrum, light_curve, etc.)
-
-    Returns
-    -------
-    int
-        Calculated default binning value
-    """
-    if plot_type in ['spectrum', 'summed_spectrum']:
-        # For spectrum: reduce number of energy bins
-        with fits.open(file_path) as hdul:
-            if 'SPECTRUM' in hdul:
-                counts = hdul['SPECTRUM'].data['COUNTS']
-                total_bins = len(counts)
-                max_counts = np.max(counts)
-
-                # set for fast rendering
-                target_points = 500
-
-                # Calculate binning factor
-                bin_factor = max(1, total_bins // target_points)
-
-                # 1% of max as minimum
-                min_counts = max(1, int(max_counts * 0.01))
-
-                default_bin = max(bin_factor, min_counts)
-                return default_bin
-
-    elif plot_type == 'light_curve':
-        #  have < 100 bins per GTI
-        # ensure minimum counts per bin
-        rate = np.loadtxt(file_path, usecols=[2])
-        total_bins = len(rate)
-        mean_rate = np.mean(rate)
-
-        # Target 100 final bins per GTI
-        target_bins = 100
-        bins_to_combine = max(1, total_bins // target_bins)
-
-        # at least 100 counts per bin
-        if mean_rate > 0:
-            min_bins_for_100_counts = max(1, int(100 / mean_rate))
-        else:
-            min_bins_for_100_counts = 1
-
-        # Use one that combines more bins
-        default_bin = max(bins_to_combine, min_bins_for_100_counts)
-        return default_bin
-
-    elif plot_type == 'power_density_spectrum':
-        # For PDS: the min_value controls significance-based binning (higher number means more agressive binning)
-        default_significance = 15
-        return default_significance
-
-    elif plot_type == 'hardness_intensity_diagram':
-        # Return fixed default of 1 (no binning)
-        return 1
-
-    # Fallback to predefined defaults
-    fallback = PLOTS.get(plot_type, {}).get('min_value', 1)
-    return fallback
-
-
-def plot_gti(request: HttpRequest) -> JsonResponse:
-    """
-    Plots multiple GTI observations for a single plot
-
-    Parameters
-    ----------
-    request : HttpRequest
-        Http request containing either:
-        - Single observation: GTI query (gti-search), observation ID (obs_id)
-        - Multiple observations: comma-separated observation IDs (combined_obs_ids)
-        Also includes pipeline quality (quality) and plot type (plot_type)
-
-    Returns
-    -------
-    JsonResponse
-        Json response containing the plot as a list of the HTML element (plotDivs)
-    """
-    ti: float
-    data_dir: str
-    gti_nums: list[int]
-    file_paths: list[str]
-    labels: list[str] | None = None
-    plot_req: PlotRequest = PlotRequest.from_request(request)
-    plot: PlotType = PLOTS[cast(list[str], plot_req.plot_types)[0]]
-
-    # Parse screening parameters with explicit logging
-    apply_screening_str = request.POST.get('apply_screening', 'false')
-    apply_screening = apply_screening_str.lower() == 'true'
-
-    if not plot_req.min_value:
-        plot_req.min_value = plot.min_value
-
-    if apply_screening:
-        try:
-            screening_energy_low = float(request.POST.get('screening_energy_low', 2.0))
-            screening_energy_high = float(request.POST.get('screening_energy_high', 5.0))
-            screening_min_bad_channels = int(request.POST.get('screening_min_bad_channels', 2))
-        except (ValueError, TypeError) as e:
-            screening_energy_low = 2.0
-            screening_energy_high = 5.0
-            screening_min_bad_channels = 2
-    else:
-        screening_energy_low = 2.0
-        screening_energy_high = 5.0
-        screening_min_bad_channels = 2
-
-    LOGGER.info(f'Received POST data: {plot_req}')
-
-    if not plot_req.obs_id and not plot_req.combined_obs_ids:
-        LOGGER.error("obs_id is missing from POST data.")
-        return JsonResponse({'error': 'obs_id is required.'}, status=400)
-
-    gti_nums = parse_num_query(plot_req.gti_query)
-    files = Item.objects.filter(
-        quality=plot_req.quality,
-        file_type=plot.file_type,
-        **{'obs_id__in': plot_req.combined_obs_ids} if plot_req.combined_obs_ids else
-        {'obs_id': plot_req.obs_id},
-        **{'gti__in': gti_nums} if gti_nums else {},
-    )
-
-    if not files.exists():
+                if plot_div is None:
+                    if plot_type_key == 'global_hid' and playlist_str:
+                        playlist = playlist_str.split(',')
+                        fig = get_global_hid_theater_figure(obs_id_list[0], quality, playlist)
+                        plot_div = plot(fig, output_type='div', include_plotlyjs=False, config={'responsive': True})
+                    elif plot_type_key == 'global_lc' and playlist_str:
+                        playlist = playlist_str.split(',')
+                        fig = get_global_lc_theater_figure(obs_id_list[0], quality, playlist)
+                        plot_div = plot(fig, output_type='div', include_plotlyjs=False, config={'responsive': True})
+                    elif plot_type_key in ['spectrum', 'summed_spectrum']:
+                        plot_div = plot_info['function'](actual_min_value, ",".join(obs_id_list), all_file_paths_combined, all_gti_numbers_combined, bg_dash=bg_dash, gti_labels=all_gti_labels_combined, is_theater=is_theater)
+                    elif plot_type_key == 'light_curve':
+                        plot_div = plot_info['function'](actual_min_value, ",".join(obs_id_list), all_file_paths_combined, all_gti_numbers_combined, gti_labels=all_gti_labels_combined, is_theater=is_theater)
+                    else:
+                        plot_div = plot_info['function'](actual_min_value, ",".join(obs_id_list), all_file_paths_combined, all_gti_numbers_combined, gti_labels=all_gti_labels_combined, is_theater=is_theater)
+                    
+                    cache.set(cache_key, plot_div, timeout=86400 * 7) # Cache for 7 days
+                    logger.info(f"[TIMING] {plot_type_key} generated & cached in {time.time() - t0_plot:.3f} seconds.")
+                else:
+                    logger.info(f"[TIMING] {plot_type_key} loaded from cache in {time.time() - t0_plot:.3f} seconds.")
+                
+                plot_divs.append(plot_div)
+            except Exception as e:
+                logger.exception(f"[plot_data] Error plotting {plot_type_key}: {e}")
+                return JsonResponse({'error': str(e)}, status=500)
+        
+        if not plot_divs: return JsonResponse({'error': 'No plots could be generated.'})
+        
         return JsonResponse({
-            'error': f"No GTI data found for observation ID: {plot_req.obs_id} with GTI query: "
-                     f"'{plot_req.gti_query}'"
+            'plotDivs': plot_divs, 
+            'maxGTI': max_gtis, 
+            'obsID': raw_obs_id_input,
+            'defaultBinnings': default_binnings,
+            'screeningSummaries': screening_summaries,
+            'gtiQuery': gti_query_str,  # Return the query used for frontend tracking
         })
 
-    if plot_req.combined_obs_ids:
-        labels = [f'GTI{file.gti} (Obs {file.obs_id})' for file in files]
+    if not raw_obs_id_input: return JsonResponse({'error': 'No observation ID provided.'}, status=400)
+    
+    obs_id = raw_obs_id_input.split(',')[0].strip()
+    # Note for Ethan: I am sticking to `path__startswith` string-matching rather than
+    # swapping entirely to the `obs_id` integer lookups. Many of my advanced routing 
+    # and UI features depend heavily on these path strings to function properly.
+    # Since Postgres has the `path_idx` index on this column, speed/performance 
+    # is still optimized for this approach. (Also `db_update.py` was tweaked to strip 
+    # the leading slash to ensure compatibility with this method).
+    all_files_qs = Item.objects.filter(path__startswith=os.path.join(obs_id, 'jspipe'), name__contains=quality, type=Item.item_type[1][0])
+    first_file = all_files_qs.order_by('name').first()
+    
+    if not first_file: return JsonResponse({'error': f'No data found for ObsID {obs_id} with quality {quality}.'}, status=404)
 
-    max_gti, plot_divs, default_binnings, screening_summaries = process_plots(files, plot_req, labels=labels)
-    first_plot_type = plot_req.plot_types[0]
-    default_binning = default_binnings.get(first_plot_type)
-    if default_binning is None:
-        default_binning = default_binnings.get(first_plot_type.replace('_', '-'))
-    return JsonResponse({
-        'plotDivs': plot_divs,
-        'screeningSummary': screening_summaries.get(first_plot_type.replace('_', '-')) if screening_summaries else None,
-        'defaultBinning': default_binning,
-    })
-
-
-
-def plot_data(request: HttpRequest) -> JsonResponse:
-    """
-    Tries to plot the specified data, matching the correct plot type.
-
-    Supports energy spectrum, light curve, and power density.
-
-    Parameters
-    ----------
-    request : HttpRequest
-        POST request containing the variables observation ID (obs_id) or source name (source),
-        pipeline (quality), and file types to be plotted (.jsgrp, .lc.gz)
-
-    Returns
-    -------
-    JsonResponse
-        Json response containing the plots as a list of HTML elements (plotDivs),
-        observation ID (obsID), quality (quality), if spectrum is plotted (spectrum),
-        and if light curve is plotted (lightCurve)
-    """
-    data_dir: str
-    file_name: str
-    plot_type: str
-    infos: list[dict[str, Any]] = []
-    obs_info: dict[str, int | float | str | None]
-    result: JsonResponse | None
-    files: QuerySet[Item]
-    obs_items: QuerySet[Item]
-    item: Item
-    plot_info: PlotType
-    plot_req: PlotRequest = PlotRequest.from_request(request)
-
-    if result := process_obs_id_search(plot_req):
-        return result
-
-    # If no quality specified, try to find the best available quality for this obs_id
-    if not plot_req.quality:
-        quality_preference = ['gold', 'silver', 'goddard', 'gleam']
-        available_qualities = Item.objects.filter(
-            obs_id=plot_req.obs_id,
-            type=Item.file,
-        ).values_list('quality', flat=True).distinct()
-        
-        for pref_quality in quality_preference:
-            if pref_quality in available_qualities:
-                plot_req.quality = pref_quality
-                break
-        
-        # If no preferred quality found, use the first available
-        if not plot_req.quality and available_qualities:
-            plot_req.quality = available_qualities[0]
-
-    files = Item.objects.filter(
-        obs_id=plot_req.obs_id,
-        quality=plot_req.quality,
-        type=Item.file,
-    )
-    LOGGER.info(f'Found {files.count()} files for obs_id {plot_req.obs_id}')
-
-    if not files.exists():
-
-        return JsonResponse({
-            'error': f"No observable data found for {
-                f'observation ID: {plot_req.obs_id}' if plot_req.obs_search else
-                f'source: {plot_req.source}'
-            }"
-        })
-
-    item = cast(Item, files.first())
-    plot_req.source = plot_req.source or item.source
-
-    obs_info = {
-        'ra': item.ra,
-        'dec': item.dec,
-        'tstart_tt': item.tstart_tt,
-        'tstop_tt': item.tstop_tt,
-        'obs_id': plot_req.obs_id,
-        'source': plot_req.source,
-        'ndets_used': item.ndets_used,
-        'ushoot_net_rate': item.ushoot_net_rate,
-        'oshoot_net_rate': item.oshoot_net_rate,
-        'goodx_0p5_12_rate': item.goodx_0p5_12_rate,
+    gti_count = len(set(re.search(r'GTI(\d+)', f.name).group(1) for f in all_files_qs if re.search(r'GTI(\d+)', f.name)))
+    
+    observation_data = {
+        "obsid": obs_id,
+        "source": first_file.source or "N/A",
+        "gti_count": gti_count,
+        "ra": f"{first_file.ra:.2f}" if first_file.ra is not None else "N/A",
+        "dec": f"{first_file.dec:.2f}" if first_file.dec is not None else "N/A",
+        "start_time": first_file.tstart_tt or "N/A",
     }
-    data_dir = os.path.join(settings.DATA_DIR, str(plot_req.obs_id), 'jspipe')
 
-    seen_gtis: set[int] = set()
-    for file in files.filter(
-        file_type='summary',
-        gti__isnull=False,
-    ).order_by('gti'):
-        if file.gti is None or file.gti in seen_gtis:
-            continue
-        seen_gtis.add(file.gti)
-
-        infos.append(dict(zip(*np.char.replace(np.loadtxt(
-            os.path.join(data_dir, file.name),
-            dtype=str,
-            unpack=True,
-        ), "'", ''))) | {'GTI': f'GTI{file.gti}'})
-
-        if not plot_req.source and 'OBJECT' in infos[-1]:
-            plot_req.source = infos[-1]['OBJECT']
-
-    max_gti, plot_divs, default_binnings, screening_summaries = process_plots(files, plot_req)
-
-
-    if not infos and not plot_divs:
-        return JsonResponse({
-            'error': f'No plottable data found for observation ID {plot_req.obs_id} '
-                     f'with quality {plot_req.quality}',
-        })
     return JsonResponse({
-        'plotDivs': plot_divs,
-        'obsID': plot_req.obs_id,
-        'quality': plot_req.quality,
-        'spectrum': PLOTS['spectrum'].exists,
-        'summedSpectrum': PLOTS['summed_spectrum'].exists,
-        'lightCurve': PLOTS['light_curve'].exists,
-        'powerSpectrum': PLOTS['power_density_spectrum'].exists,
-        'hardnessIntensity': PLOTS['hardness_intensity_diagram'].exists,
-        'maxGTI': max_gti,
-        'info': infos,
-        'source': plot_req.source,
-        'obs_info': obs_info,
-        'defaultBinnings': default_binnings,
-        'screeningSummaries': screening_summaries,
-
+        "source_name": first_file.source or obs_id,
+        "observations": [observation_data]
     })
 
 
 def fetch_observations(request: HttpRequest, count: int = 5) -> JsonResponse:
-    """
-    Queries the database with a provided path to return the first 5 items
-    that contain the path and item name sorted by type first, then name.
+    root: str = Item._meta.get_field('path').get_default()
+    obs_id: str = request.GET.get('obs_id')
+    source: str = request.GET.get('source')
+    suggested_obs: QuerySet
 
-    Parameters
-    ----------
-    request : HttpRequest
-        Request containing the variable 'obs_id' or 'source' for search
-    count : int, default = 5
-        Number of items to return
-
-    Returns
-    -------
-    JsonResponse
-        JSON response containing a dictionary with matching items
-    """
-    obs_id: str = request.GET.get('obs_id', '')
-    source: str = request.GET.get('source', '')
-    suggested_obs: list[str]
-
-    # Query the database for the first 5 observation IDs or source names that match the query
     if obs_id:
-        suggested_obs = list(Item.objects.filter(
-            name__startswith=obs_id,
-            path=Item.root,
-            type=Item.dir,
-        ).order_by('name')[:count].values_list('name', flat=True))
+        suggested_obs = Item.objects.filter(name__startswith=obs_id, path=root, type=Item.item_type[0][0]).order_by('name')[:count]
     elif source:
-        suggested_obs = list(Item.objects.filter(
-            source__istartswith=source,
-            type=Item.dir,
-        ).distinct().order_by('source')[:count].values_list('source', flat=True))
+        suggested_obs = Item.objects.filter(source__icontains=source, type=Item.item_type[1][0]).values('source').distinct().order_by('source')[:count]
     else:
-        return JsonResponse({
-            'suggestions': [],
-            'error': 'No observation ID or source name provided',
-        })
+        return JsonResponse({'error': 'No observation ID or source name provided'})
 
-    # Check if any results were found and return them
-    if len(suggested_obs):
-        return JsonResponse({'suggestions': suggested_obs})
-    return JsonResponse({'suggestions': [], 'error': 'Observational data not found'})
+    if not suggested_obs.exists(): return JsonResponse({'error': 'Observational data not found'})
+
+    if obs_id: return JsonResponse({'suggestions': list(suggested_obs.values_list('name', flat=True))})
+    else: return JsonResponse({'suggestions': list(suggested_obs.values_list('source', flat=True))})
 
 
 def fetch_sources(request: HttpRequest, count: int = 5) -> JsonResponse:
-    """
-    Queries the data base for source names that contain the provided string
-    """
     source_query = request.GET.get('source')
-    suggested_sources = Item.objects.filter(
-        source__icontains=source_query
-    ).values('source').distinct().order_by('source')[:count]
+    suggested_sources = Item.objects.filter(source__icontains=source_query).values('source').distinct().order_by('source')[:count]
     return JsonResponse({'source_suggestions': list(suggested_sources)})
 
 
+def fetch_gtis(request: HttpRequest) -> JsonResponse:
+    obs_id = request.GET.get('obs_id')
+    quality = request.GET.get('quality', 'goddard') # Default to 'goddard'
+    
+    if not obs_id:
+        return JsonResponse({'error': 'Observation ID is required.'}, status=400)
+
+    try:
+        # Construct the path prefix for filtering
+        path_prefix = os.path.join(obs_id, 'jspipe')
+        
+        # Filter items by path prefix and quality, then get all file names
+        files_with_gti_info = Item.objects.filter(
+            path__startswith=path_prefix,
+            name__contains=quality,
+            type=Item.item_type[1][0] 
+        ).values_list('name', flat=True)
+
+        gti_numbers = set()
+        gti_regex = re.compile(r'GTI(\d+)')
+
+        for filename in files_with_gti_info:
+            match = gti_regex.search(filename)
+            if match:
+                gti_numbers.add(int(match.group(1)))
+        
+        # Return sorted unique GTI numbers
+        return JsonResponse({'gtis': sorted(list(gti_numbers))})
+
+    except Exception as e:
+        logger.exception(f"[fetch_gtis] Error fetching GTIs for ObsID {obs_id}: {e}")
+        return JsonResponse({'error': f'Failed to fetch GTIs: {str(e)}'}, status=500)
+
+
+def interactive_plot(request: HttpRequest) -> HttpResponse:
+    return render(request, 'plots/plot.html', {'plot_divs': None})
+
+
 def create_gti_archive(obs_id, gti_list, base_path):
-    """Create a zip archive of GTI files"""
-    LOGGER.info(f"Creating GTI archive for OBS_ID {obs_id}, GTIs: {gti_list}")
+    logger.info(f"Creating GTI archive for OBS_ID {obs_id}, GTIs: {gti_list}")
     jspipe_dir = base_path / obs_id / 'jspipe'
 
-    if not jspipe_dir.exists():
-        return HttpResponse(f'Directory not found: {jspipe_dir}', status=404)
+    if not jspipe_dir.exists(): return HttpResponse(f'Directory not found: {jspipe_dir}', status=404)
 
     with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp:
         with zipfile.ZipFile(tmp.name, 'w') as archive:
             files_added = False
-
             if not gti_list:
                 for file in jspipe_dir.glob(f'js_ni{obs_id}*_GTI*'):
-                    LOGGER.info(f"Adding file to archive: {file}")
                     archive.write(str(file), file.name)
                     files_added = True
             else:
                 for gti_num in gti_list:
                     for file in jspipe_dir.glob(f'js_ni{obs_id}*_GTI{gti_num}'):
                         if f'_GTI{gti_num}' in str(file):
-                            LOGGER.info(f"Adding file to archive: {file}")
                             archive.write(str(file), file.name)
                             files_added = True
-
-            if not files_added:
-                return HttpResponse('No GTI files found', status=404)
-
-        return FileResponse(
-            open(tmp.name, 'rb'),
-            as_attachment=True,
-            filename=f'{obs_id}_GTI_{"-".join(gti_list) if gti_list else "all"}.zip'
-        )
+            if not files_added: return HttpResponse('No GTI files found', status=404)
+        return FileResponse(open(tmp.name, 'rb'), as_attachment=True, filename=f'{obs_id}_GTI_{"-".join(gti_list) if gti_list else "all"}.zip')
 
 
 def download_data(request: HttpRequest):
-    """Handle data downloads for observations and GTIs"""
     data_type = request.GET.get('type')
     obs_id = request.GET.get('obs_id')
     gti_numbers_str = request.GET.get('gti_numbers')
     quality = request.GET.get('quality')
-    LOGGER.info(f"Download request - Type: {data_type}, OBS_ID: {obs_id}, GTI: {gti_numbers_str}, Quality: {quality}")
 
-    if not obs_id:
-        return HttpResponse('OBS_ID is required', status=400)
-
-    if not quality:
-        return HttpResponse('Quality is required', status=400)
-
+    if not obs_id: return HttpResponse('OBS_ID is required', status=400)
+    if not quality: return HttpResponse('Quality is required', status=400)
     quality = quality.lower()
 
     try:
         base_path = Path(settings.DATA_DIR)
         jspipe_dir = base_path / obs_id / 'jspipe'
-
-        if not jspipe_dir.exists():
-            return HttpResponse(f'Directory not found: {jspipe_dir}', status=404)
+        if not jspipe_dir.exists(): return HttpResponse(f'Directory not found: {jspipe_dir}', status=404)
 
         if data_type == 'gti':
             if gti_numbers_str:
                 gti_numbers = gti_numbers_str.split(',')
-
                 if len(gti_numbers) == 1:
                     gti_num = gti_numbers[0]
-                    gti_files = list(jspipe_dir.glob(f'js_ni{obs_id}*_{quality}_GTI{gti_num}*'))
-
-                    if not gti_files:
-                        return HttpResponse(f'No files found for GTI{gti_num} with quality {quality}', status=404)
-
-                    if len(gti_files) == 1:
-                        return FileResponse(
-                            open(str(gti_files[0]), 'rb'),
-                            as_attachment=True,
-                            filename=gti_files[0].name
-                        )
-
+                    # Broaden glob to catch both 'js_' and 'js_ni' prefixes
+                    gti_files = list(jspipe_dir.glob(f'js*{obs_id}*_{quality}*GTI{gti_num}*'))
+                    
+                    if not gti_files: return HttpResponse(f'No files found for GTI{gti_num}', status=404)
+                    if len(gti_files) == 1: return FileResponse(open(str(gti_files[0]), 'rb'), as_attachment=True, filename=gti_files[0].name)
+                    
                     with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp:
                         with zipfile.ZipFile(tmp.name, 'w') as archive:
-                            for file in gti_files:
-                                archive.write(str(file), file.name)
-
-                        return FileResponse(
-                            open(tmp.name, 'rb'),
-                            as_attachment=True,
-                            filename=f'{obs_id}_GTI{gti_num}_{quality}.zip'
-                        )
-
+                            for file in gti_files: archive.write(str(file), file.name)
+                        return FileResponse(open(tmp.name, 'rb'), as_attachment=True, filename=f'{obs_id}_GTI{gti_num}_{quality}.zip')
                 else:
-                    # multiple GTIs as a zip
                     with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp:
                         with zipfile.ZipFile(tmp.name, 'w') as archive:
                             files_added = False
                             for gti_num in gti_numbers:
-                                gti_files = list(jspipe_dir.glob(f'js_ni{obs_id}*_{quality}_GTI{gti_num}*'))
+                                # Broaden glob here as well
+                                gti_files = list(jspipe_dir.glob(f'js*{obs_id}*_{quality}*GTI{gti_num}*'))
                                 if gti_files:
-                                    for file in gti_files:
-                                        archive.write(str(file), file.name)
-                                        files_added = True
-                                else:
-                                    LOGGER.warning(f"No files found for GTI{gti_num} with quality {quality}")
-
-                            if not files_added:
-                                return HttpResponse('No GTI files found for the selected GTIs', status=404)
-                        return FileResponse(
-                            open(tmp.name, 'rb'),
-                            as_attachment=True,
-                            filename=f'{obs_id}_GTI_{"-".join(gti_numbers)}_{quality}.zip'
-                        )
+                                    for file in gti_files: archive.write(str(file), file.name); files_added = True
+                            if not files_added: return HttpResponse('No GTI files found', status=404)
+                        return FileResponse(open(tmp.name, 'rb'), as_attachment=True, filename=f'{obs_id}_GTI_{"-".join(gti_numbers)}_{quality}.zip')
             else:
-                gti_files = list(jspipe_dir.glob(f'js_ni{obs_id}*_{quality}_GTI*'))
-                if not gti_files:
-                    return HttpResponse(f'No GTI files found for the observation with quality {quality}', status=404)
+                # Broaden glob for 'all GTIs' download
+                gti_files = list(jspipe_dir.glob(f'js*{obs_id}*_{quality}*GTI*'))
+                if not gti_files: return HttpResponse(f'No GTI files found', status=404)
                 with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp:
                     with zipfile.ZipFile(tmp.name, 'w') as archive:
-                        for file in gti_files:
-                            archive.write(str(file), file.name)
-                    return FileResponse(
-                        open(tmp.name, 'rb'),
-                        as_attachment=True,
-                        filename=f'{obs_id}_all_GTI_{quality}.zip'
-                    )
-        elif data_type == 'obs':
+                        for file in gti_files: archive.write(str(file), file.name)
+                    return FileResponse(open(tmp.name, 'rb'), as_attachment=True, filename=f'{obs_id}_all_GTI_{quality}.zip')
+        elif data_type == 'obs': 
             return create_obs_archive(obs_id, base_path)
-        else:
+        else: 
             return HttpResponse('Invalid data type', status=400)
-
     except Exception as e:
-        LOGGER.exception("Error in download_data")
+        logger.exception("Error in download_data")
         return HttpResponse(f'Error: {str(e)}', status=500)
 
 
 def create_obs_archive(obs_id, base_path):
-    """Create a zip archive of an entire observation"""
-    obs_path = base_path / obs_id
-    if not obs_path.exists():
-        return HttpResponse('Observation not found', status=404)
+   obs_path = base_path / obs_id
+   if not obs_path.exists(): return HttpResponse('Observation not found', status=404)
+   with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp:
+       with zipfile.ZipFile(tmp.name, 'w') as archive:
+           for root, _, files in os.walk(str(obs_path)):
+               for file in files:
+                   file_path = os.path.join(root, file)
+                   archive_path = os.path.relpath(file_path, str(obs_path))
+                   archive.write(file_path, archive_path)
+       return FileResponse(open(tmp.name, 'rb'), as_attachment=True, filename=f'{obs_id}_full.zip')
 
-    with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp:
-        with zipfile.ZipFile(tmp.name, 'w') as archive:
-            for root, _, files in os.walk(str(obs_path)):
-                for file in files:
-                    file_path = os.path.join(root, file)
-                    archive_path = os.path.relpath(file_path, str(obs_path))
-                    archive.write(file_path, archive_path)
 
-        return FileResponse(
-            open(tmp.name, 'rb'),
-            as_attachment=True,
-            filename=f'{obs_id}_full.zip'
-        )
+@require_POST
+def source_search_view(request):
+    try:
+        source_name = request.POST.get('source', '')
+        quality = request.POST.get('quality', '')
+        if not source_name: return JsonResponse({'error': 'Source name is required.'}, status=400)
+
+        obs_paths = Item.objects.filter(source__icontains=source_name, type=Item.item_type[1][0]).values('path', 'source').distinct()
+        observations = []
+        obs_ids_seen = set()
+
+        for item in obs_paths:
+            try: obs_id = item['path'].split(os.path.sep)[0]
+            except Exception: continue 
+            if obs_id in obs_ids_seen or not obs_id.isdigit(): continue 
+            obs_ids_seen.add(obs_id)
+            
+            all_files_qs = Item.objects.filter(path=item['path'], name__contains=quality, type=Item.item_type[1][0])
+            first_file = all_files_qs.order_by('name').first()
+            if first_file:
+                gti_count = len(set(re.search(r'GTI(\d+)', n).group(1) for n in all_files_qs.filter(name__contains='GTI').values_list('name', flat=True) if re.search(r'GTI(\d+)', n)))
+                observations.append({
+                    "obsid": obs_id, "source": first_file.source or "N/A", "gti_count": gti_count,
+                    "ra": f"{first_file.ra:.2f}" if first_file.ra is not None else "N/A",
+                    "dec": f"{first_file.dec:.2f}" if first_file.dec is not None else "N/A",
+                    "start_time": first_file.tstart_tt or "N/A", "duration": "N/A", "mode": "N/A"
+                })
+        if not observations: return JsonResponse({'error': f'No observations found for source "{source_name}".'}, status=404)
+        return JsonResponse({"source_name": observations[0]['source'], "observations": observations})
+    except Exception as e:
+        logger.exception(f"[source_search_view] Error: {e}")
+        return JsonResponse({"error": str(e)}, status=500)
+
+
+def plot_combined_global_hid(request: HttpRequest) -> JsonResponse:
+    obs_ids_str = request.POST.get('obs_ids', '')
+    quality = request.POST.get('quality', 'goddard')
+    
+    if not obs_ids_str: 
+        return JsonResponse({'error': 'No ObsIDs provided.'}, status=400)
+    
+    playlist_obs_ids = [x.strip() for x in obs_ids_str.split(',')]
+    
+    # 1. Identify Source and fetch ALL obsids for that source for context
+    source_name = None
+    all_source_obs_ids = []
+    try:
+        first_item = Item.objects.filter(path__startswith=playlist_obs_ids[0] + os.path.sep).first()
+        if first_item and first_item.source:
+            source_name = first_item.source
+            paths = Item.objects.filter(source=source_name).values_list('path', flat=True).distinct()
+            all_source_obs_ids = sorted(list(set(p.split(os.path.sep)[0] for p in paths if p.split(os.path.sep)[0].isdigit())))
+    except Exception: pass
+
+    # Ensure all playlist items are included even if source discovery failed
+    obs_ids_to_process = list(playlist_obs_ids)
+    for oid in all_source_obs_ids:
+        if oid not in obs_ids_to_process:
+            obs_ids_to_process.append(oid)
+
+    fig = go.Figure()
+    raw_data = []
+    
+    # Separate points for background trace to keep plot clean
+    bg_x, bg_y, bg_obsids = [], [], []
+
+    for obs_id in obs_ids_to_process:
+        cache_key = f"theater_hid_{obs_id}_{quality}"
+        cached_data = cache.get(cache_key)
+        
+        if cached_data is not None:
+            if cached_data:
+                avg_h, avg_i = cached_data
+                is_active = obs_id in playlist_obs_ids
+                raw_data.append({'obsid': obs_id, 'hardness': float(avg_h), 'intensity': float(avg_i)})
+                
+                if is_active:
+                    # Add individual trace for playlist items (Legend entry)
+                    fig.add_trace(go.Scatter(
+                        x=[avg_h], y=[avg_i], mode='markers',
+                        text=[obs_id], name=obs_id,
+                        marker=dict(size=7, line=dict(width=0.7, color='white')),
+                        hovertemplate=f"<b>{obs_id}</b><br>Hardness: %{{x:.3f}}<br>Intensity: %{{y:.2f}}<extra></extra>"
+                    ))
+                else:
+                    bg_x.append(avg_h)
+                    bg_y.append(avg_i)
+                    bg_obsids.append(obs_id)
+                continue
+
+            # Older versions cached failed reads as an empty tuple. Discard
+            # those entries and retry instead of hiding newly available data.
+            cache.delete(cache_key)
+
+        abs_dir_path = os.path.join(settings.DATA_DIR, obs_id, 'jspipe') 
+        rel_dir_path = os.path.join(obs_id, 'jspipe')
+
+        # Do not turn a temporarily unavailable data mount into a cached
+        # "no data" result. The next request should retry once storage returns.
+        if not os.path.isdir(abs_dir_path):
+            logger.warning(
+                "[plot_combined_global_hid] Data directory unavailable for %s: %s",
+                obs_id,
+                abs_dir_path,
+            )
+            continue
+        
+        files = Item.objects.filter(
+            name__contains=quality, path__startswith=rel_dir_path, type=Item.item_type[1][0]
+        ).filter(name__contains='.lc.gz').exclude(name__contains='.bg').exclude(name__contains='.keithbg')
+        
+        paths = [os.path.join(abs_dir_path, f.name) for f in files]
+        all_hardness, all_intensity = [], []
+
+        t0_files = time.time()
+        def _read_hid_file(fp):
+            try:
+                t, s, h, i = process_lc_file(fp)
+                with np.errstate(divide='ignore', invalid='ignore'):
+                    h_ratio = h / s
+                valid = np.isfinite(h_ratio) & np.isfinite(i) & (h_ratio > 0) & (i > 0)
+                if np.any(valid):
+                    return h_ratio[valid], i[valid]
+            except Exception:
+                pass
+            return None, None
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            futures = {executor.submit(_read_hid_file, fp): fp for fp in paths}
+            for future in as_completed(futures):
+                h_vals, i_vals = future.result()
+                if h_vals is not None:
+                    all_hardness.extend(h_vals)
+                    all_intensity.extend(i_vals)
+        logger.info(f"[TIMING] plot_combined_global_hid file reads for {obs_id}: {time.time()-t0_files:.3f}s ({len(paths)} files)")
+
+        
+        if all_hardness and all_intensity:
+            avg_h, avg_i = float(np.mean(all_hardness)), float(np.mean(all_intensity))
+            cache.set(cache_key, (avg_h, avg_i), timeout=86400 * 7) # Cache for 7 days
+            is_active = obs_id in playlist_obs_ids
+            raw_data.append({'obsid': obs_id, 'hardness': float(avg_h), 'intensity': float(avg_i)})
+            
+            if is_active:
+                # Add individual trace for playlist items (Legend entry)
+                fig.add_trace(go.Scatter(
+                    x=[avg_h], y=[avg_i], mode='markers',
+                    text=[obs_id], name=obs_id,
+                    marker=dict(size=7, line=dict(width=0.7, color='white')),
+                    hovertemplate=f"<b>{obs_id}</b><br>Hardness: %{{x:.3f}}<br>Intensity: %{{y:.2f}}<extra></extra>"
+                ))
+            else:
+                bg_x.append(avg_h)
+                bg_y.append(avg_i)
+                bg_obsids.append(obs_id)
+        else:
+            logger.warning(
+                "[plot_combined_global_hid] No readable HID data for %s; result not cached",
+                obs_id,
+            )
+
+    # Add single background trace for context points
+    if bg_x:
+        fig.add_trace(go.Scatter(
+            x=bg_x, y=bg_y, mode='markers',
+            marker=dict(size=5, color='#e5e7eb', opacity=0.4),
+            name='Other Observations',
+            text=bg_obsids,
+            hoverinfo='text+x+y',
+            showlegend=True
+        ))
+
+    if not raw_data: 
+        return JsonResponse({'error': 'No valid data found.'})
+
+    fig.update_layout(
+        title=f'Global HID: {source_name or "Multi-Observation"}',  
+        xaxis=dict(title=r'$\text{Hardness}\ (4-12\ keV / 2-4\ keV)$', showline=True, linewidth=1, linecolor='black', showgrid=False),
+        yaxis=dict(title=r'$\text{Intensity}\ (counts/s)$', type='log', showline=True, linewidth=1, linecolor='black', showgrid=False),
+        height=350, template='plotly_white', plot_bgcolor='white', paper_bgcolor='white', font=dict(color='black', size=9), margin=dict(t=30, b=55, l=58, r=18),
+        showlegend=True, hovermode='closest'
+    )
+
+    div = plot(fig, output_type='div', include_plotlyjs=False, config={'displaylogo': False, 'responsive': True})
+    return JsonResponse({'plotDiv': div, 'rawData': raw_data})
+
+
+ 
+
+
+
+ 
+
+
+
+def get_global_hid_theater_figure(obs_id, quality='goddard', playlist=None):
+    """
+    ===========================================================================
+    NEW FUNCTIONALITY: THEATER GLOBAL HID RENDERING APPROACH
+    ===========================================================================
+    This specialized function generates a comprehensive Global HID figure specifically 
+    for the LC Theater when a user provides a playlist. 
+
+    The architectural approach is as follows:
+    1. It discovers the source name associated with the current `obs_id`.
+    2. It fetches ALL historical observations for that source from the database.
+    3. It plots the entire history of the source as a static, grey background layer.
+       This anchors the Plotly axis scaling dynamically across the entire playlist, 
+       ensuring the visual box does not jitter or zoom erratically during animation frames.
+    4. It plots the active `obs_id` on top in a bright blue color with a bold text label.
+    
+    This technique enables seamless frontend animations (via `lcTheater.js`) without 
+    suffering from Plotly's default dynamic auto-scaling illusion.
+    ===========================================================================
+    """
+    # 1. Identify Source and fetch ALL obsids for that source for context
+    source_name = None
+    all_source_obs_ids = []
+    playlist = playlist or []
+    
+    # Try to find source name from current obs_id or playlist items
+    discovery_ids = [obs_id] + playlist
+    try:
+        for oid in discovery_ids:
+            item = Item.objects.filter(path__startswith=oid, source__isnull=False).exclude(source='').first()
+            if item and item.source:
+                source_name = item.source
+                paths = Item.objects.filter(source=source_name).values_list('path', flat=True).distinct()
+                all_source_obs_ids = sorted(list(set(p.replace('\\', '/').split('/')[0] for p in paths if p and p.replace('\\', '/').split('/')[0].isdigit())))
+                break
+    except Exception as e:
+        logger.warning(f"Source discovery failed for {obs_id}: {e}")
+
+    # Ensure all playlist items and current obs_id are included
+    obs_ids_to_process = list(set([obs_id] + playlist))
+    for oid in all_source_obs_ids:
+        if oid not in obs_ids_to_process:
+            obs_ids_to_process.append(oid)
+    
+    fig = go.Figure()
+    
+    # Points to plot
+    bg_x, bg_y, bg_obsids = [], [], []       # All other obs
+    curr_x, curr_y = [], []                   # Active obs_id
+
+    for oid in obs_ids_to_process:
+        cache_key = f"theater_hid_{oid}_{quality}"
+        cached_data = cache.get(cache_key)
+        
+        if cached_data is not None:
+            if cached_data:
+                avg_h, avg_i = cached_data
+                if oid == obs_id:
+                    curr_x.append(avg_h)
+                    curr_y.append(avg_i)
+                else:
+                    bg_x.append(avg_h)
+                    bg_y.append(avg_i)
+                    bg_obsids.append(oid)
+            continue
+
+        rel_dir_path = os.path.join(oid, 'jspipe')
+        abs_dir_path = os.path.join(settings.DATA_DIR, rel_dir_path)
+        
+        files = Item.objects.filter(
+            name__contains=quality, path__startswith=rel_dir_path, type=Item.item_type[1][0]
+        ).filter(name__contains='.lc.gz').exclude(name__contains='.bg').exclude(name__contains='.keithbg')
+        
+        paths = [os.path.join(abs_dir_path, f.name) for f in files]
+        all_hardness, all_intensity = [], []
+
+        t0_files = time.time()
+        def _read_theater_hid_file(fp):
+            try:
+                t, s, h, i = process_lc_file(fp)
+                with np.errstate(divide='ignore', invalid='ignore'):
+                    h_ratio = h / s
+                valid = np.isfinite(h_ratio) & np.isfinite(i) & (h_ratio > 0) & (i > 0)
+                if np.any(valid):
+                    return h_ratio[valid], i[valid]
+            except Exception:
+                pass
+            return None, None
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            futures = {executor.submit(_read_theater_hid_file, fp): fp for fp in paths}
+            for future in as_completed(futures):
+                h_vals, i_vals = future.result()
+                if h_vals is not None:
+                    all_hardness.extend(h_vals)
+                    all_intensity.extend(i_vals)
+        logger.info(f"[TIMING] theater_hid file reads for {oid}: {time.time()-t0_files:.3f}s ({len(paths)} files)")
+
+        
+        if all_hardness and all_intensity:
+            avg_h, avg_i = float(np.mean(all_hardness)), float(np.mean(all_intensity))
+            cache.set(cache_key, (avg_h, avg_i), timeout=86400 * 7) # Cache for 7 days
+            
+            if oid == obs_id:
+                curr_x.append(avg_h)
+                curr_y.append(avg_i)
+            else:
+                bg_x.append(avg_h)
+                bg_y.append(avg_i)
+                bg_obsids.append(oid)
+        else:
+            cache.set(cache_key, (), timeout=3600)
+
+    # Layer 1: Background History - Dark Grey, no labels
+    if bg_x:
+        fig.add_trace(go.Scatter(
+            x=bg_x, y=bg_y, mode='markers',
+            marker=dict(size=9, color='#6b7280', opacity=0.8),
+            text=bg_obsids,
+            name='Other Obs'
+        ))
+        
+    # Layer 2: Active Frame - Bright Blue + BOLD LABEL
+    if curr_x:
+        fig.add_trace(go.Scatter(
+            x=curr_x, y=curr_y, mode='markers+text',
+            text=[obs_id], textposition='top center',
+            marker=dict(size=9, color='#3b82f6'),
+            textfont=dict(color='#1d4ed8', size=8, family='Arial Black'),
+            name='Current'
+        ))
+
+    fig.update_layout(
+        title=f'Global HID: {source_name or "Unknown"}',
+        xaxis=dict(title=r'$\text{Hardness}\ (4-12\ keV / 2-4\ keV)$', showline=True, linewidth=1, linecolor='black', zeroline=False, showgrid=False, automargin=False),
+        yaxis=dict(title=r'$\text{Intensity}\ (counts/s)$', type='log', showline=True, linewidth=1, linecolor='black', zeroline=False, showgrid=False, automargin=False),
+        template='plotly_white', font=dict(size=9),
+        showlegend=False,
+        margin=dict(t=30, b=65, l=60, r=20)
+    )
+    
+    return fig
+
+def get_global_lc_theater_figure(obs_id, quality='goddard', playlist=None):
+    source_name = None
+    all_source_obs_ids = []
+    playlist = playlist or []
+    
+    discovery_ids = [obs_id] + playlist
+    try:
+        for oid in discovery_ids:
+            item = Item.objects.filter(path__startswith=oid, source__isnull=False).exclude(source='').first()
+            if item and item.source:
+                source_name = item.source
+                paths = Item.objects.filter(source=source_name).values_list('path', flat=True).distinct()
+                all_source_obs_ids = sorted(list(set(p.replace('\\', '/').split('/')[0] for p in paths if p and p.replace('\\', '/').split('/')[0].isdigit())))
+                break
+    except Exception as e:
+        logger.warning(f"Source discovery failed for {obs_id}: {e}")
+
+    obs_ids_to_process = list(set([obs_id] + playlist))
+    for oid in all_source_obs_ids:
+        if oid not in obs_ids_to_process:
+            obs_ids_to_process.append(oid)
+    
+    fig = go.Figure()
+    
+    bg_x, bg_y, bg_obsids = [], [], []
+    curr_x, curr_y = [], []
+
+    for oid in obs_ids_to_process:
+        cache_key = f"theater_lc_{oid}_{quality}"
+        cached_data = cache.get(cache_key)
+        
+        if cached_data is not None:
+            if cached_data:
+                avg_t, avg_i = cached_data
+                if oid == obs_id:
+                    curr_x.append(avg_t)
+                    curr_y.append(avg_i)
+                else:
+                    bg_x.append(avg_t)
+                    bg_y.append(avg_i)
+                    bg_obsids.append(oid)
+            continue
+
+        rel_dir_path = os.path.join(oid, 'jspipe')
+        abs_dir_path = os.path.join(settings.DATA_DIR, rel_dir_path)
+        
+        files = Item.objects.filter(
+            name__contains=quality, path__startswith=rel_dir_path, type=Item.item_type[1][0]
+        ).filter(name__contains='.lc.gz').exclude(name__contains='.bg').exclude(name__contains='.keithbg')
+        
+        paths = [os.path.join(abs_dir_path, f.name) for f in files]
+        all_time, all_intensity = [], []
+
+        t0_files = time.time()
+        def _read_theater_lc_file(fp):
+            try:
+                t, s, h, i = process_lc_file(fp)
+                valid = np.isfinite(t) & np.isfinite(i) & (i > 0)
+                if np.any(valid):
+                    return t[valid], i[valid]
+            except Exception:
+                pass
+            return None, None
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            futures = {executor.submit(_read_theater_lc_file, fp): fp for fp in paths}
+            for future in as_completed(futures):
+                t_vals, i_vals = future.result()
+                if t_vals is not None:
+                    all_time.extend(t_vals)
+                    all_intensity.extend(i_vals)
+        logger.info(f"[TIMING] theater_lc file reads for {oid}: {time.time()-t0_files:.3f}s ({len(paths)} files)")
+
+        
+        if all_time and all_intensity:
+            avg_t, avg_i = float(np.mean(all_time)), float(np.mean(all_intensity))
+            cache.set(cache_key, (avg_t, avg_i), timeout=86400 * 7) # Cache for 7 days
+            
+            if oid == obs_id:
+                curr_x.append(avg_t)
+                curr_y.append(avg_i)
+            else:
+                bg_x.append(avg_t)
+                bg_y.append(avg_i)
+                bg_obsids.append(oid)
+        else:
+            cache.set(cache_key, (), timeout=3600)
+
+    if bg_x:
+        fig.add_trace(go.Scatter(
+            x=bg_x, y=bg_y, mode='markers',
+            marker=dict(size=9, color='#6b7280', opacity=0.8),
+            text=bg_obsids,
+            name='Other Obs'
+        ))
+        
+    if curr_x:
+        fig.add_trace(go.Scatter(
+            x=curr_x, y=curr_y, mode='markers+text',
+            text=[obs_id], textposition='top center',
+            marker=dict(size=9, color='#3b82f6'),
+            textfont=dict(color='#1d4ed8', size=8, family='Arial Black'),
+            name='Current'
+        ))
+
+    fig.update_layout(
+        title=f'Global LC: {source_name or "Unknown"}',
+        xaxis=dict(title=r'$\text{Time (s)}$', showline=True, linewidth=1, linecolor='black', zeroline=False, showgrid=False, automargin=False),
+        yaxis=dict(title=r'$\text{Intensity}\ (counts/s)$', showline=True, linewidth=1, linecolor='black', zeroline=False, showgrid=False, automargin=False),
+        template='plotly_white', font=dict(size=9),
+        showlegend=False,
+        margin=dict(t=30, b=65, l=60, r=20)
+    )
+    return fig

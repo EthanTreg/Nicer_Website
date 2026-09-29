@@ -1,225 +1,787 @@
-{% extends 'base.html' %} {% load static %} {% block head %}
-<link rel="stylesheet" href="{% static '/css/plot.css' %}" />
-<link rel="stylesheet" href="{% static '/css/interactive-linking.css' %}" />
+{% extends 'base.html' %} {% load static %} 
 
-<script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
-<script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/plot-empty-states.css' %}" />
+<script src="https://cdn.plot.ly/plotly-2.18.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gifshot@0.4.5/dist/gifshot.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script type="module" src="{% static 'js/plots/plot.js' %}?v=gti-fixes-2"></script>
+<script
+  id="MathJax-script"
+  src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
+></script>
 
 <script>
+  // --- URL CONSTANTS FOR JAVASCRIPT ---
   const PLOT_GRAPH_URL = "{% url 'plots:plot_data' %}";
   const PLOT_GTI_URL = "{% url 'plots:plot_gti' %}";
+  const PLOT_SINGLE_GTI_URL = "{% url 'plots:plot_single_gti' %}";
+  const PLOT_COMBINED_URL = "{% url 'plots:plot_combined' %}"; 
+  const SOURCE_SEARCH_URL = "{% url 'plots:source_search' %}"; 
+  const FETCH_GTIS_URL = "{% url 'plots:fetch_gtis' %}"; 
+  
+
   let quality = '{{ quality }}';
+
 </script>
 
-<script src="{% static '/js/plots/plot.js' %}" type="module"></script>
+<style>
+  /* --- 🎨 70% Scale Override for all inputs and selects on this page 🎨 --- */
+  .page-layout-container input,
+  .page-layout-container select {
+    font-size: 11.2px !important;
+    padding: 4.2px 8.4px !important;
+    height: 26.6px !important;
+  }
+  .layout-right-column {
+    font-size: 0.7rem;
+  }
 
-{% endblock %} {% block content %}
-<!-- Interactive Plots Header -->
-<section class="hero" style="background: var(--space-gradient); min-height: 40vh; display: flex; align-items: center">
-  <div class="container">
-    <div class="hero-content" style="text-align: center; color: white">
-      <h1
-        style="
-          font-size: 3rem;
-          margin-bottom: 1rem;
-          background: linear-gradient(45deg, white, #fbbf24, #c0c0c0);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-        "
-      >
-        Interactive Data Analysis
-      </h1>
-      <p class="hero-subtitle" style="font-size: 1.25rem; opacity: 0.9; max-width: 800px; margin: 0 auto">
-        Explore NICER X-ray timing and spectroscopy data with advanced visualization tools and synchronized multi-plot
-        analysis
-      </p>
-    </div>
-  </div>
-</section>
+  /* --- 🎨 70% Scale Override for Buttons on this page 🎨 --- */
+  .btn, .btn-outline, .btn-primary, .btn-dark, #btn-open-theater {
+      font-size: 0.7rem !important;
+      padding: 0.35rem 0.7rem !important;
+      border-radius: 4px !important;
+  }
+  .btn.btn-sm {
+      font-size: 0.61rem !important;
+      padding: 0.175rem 0.35rem !important;
+  }
 
-<!-- Search and Filter Section -->
-<section class="section" style="background: var(--bg-secondary); padding: 2rem 0">
-  <div class="container">
-    <div class="card" style="padding: 2rem; border-radius: 1rem; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1)">
-      <h2 style="margin-bottom: 1.5rem; color: var(--text-primary); text-align: center">Search Observations</h2>
+  .btn-outline i, .btn-primary i {
+      font-size: 0.7rem !important;
+  }
 
-      <form id="plot-graph" method="post" style="margin-bottom: 0">
-        {% csrf_token %}
-        <div class="row" style="align-items: end; gap: 1rem">
-          <div class="column">
-            <label for="search-type">Search by:</label>
-            <select id="search-type" name="obs_search" class="dropdown-field">
-              <option value="true" selected>Observation ID</option>
-              <option value="false">Source Name</option>
-            </select>
-          </div>
+  /* --- 🎨 70% Scale Override for Notifications on this page 🎨 --- */
 
-          <!-- Observation ID and Source Name Inputs -->
-          <div class="column">
-            <div class="dropdown" id="obs-id-dropdown">
-              <input
-                id="observation-search"
-                class="dropdown-field"
-                name="obs_id"
-                type="text"
-                value="{{ obsID }}"
-                placeholder="Observation ID..."
-              />
-              <div id="observation-options" class="dropdown-content"></div>
-            </div>
+  /* --- 🎨 Page Layout 🎨 --- */
+  .page-layout-container {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    padding: 0.7rem;
+    gap: 1.4rem;
+  }
+  .layout-left-column {
+    flex: 1 1 40%;
+    min-width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .layout-right-column {
+    flex: 1 1 55%;
+    min-width: 350px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .layout-left-column .section,
+  .layout-right-column .section {
+    padding: 0;
+    width: 100%;
+  }
+  .layout-right-column > .section {
+    max-width: 860px;
+    margin-inline: auto;
+  }
 
-            <div class="dropdown" id="source-name-dropdown" style="display: none">
-              <input
-                id="source-search"
-                class="dropdown-field"
-                name="source"
-                type="text"
-                value="{{ sourceName }}"
-                placeholder="Source Name..."
-              />
-              <div id="source-options" class="dropdown-content"></div>
-            </div>
-          </div>
+  /* --- 🎨 Utility 🎨 --- */
+  .hide { display: none !important; }
 
-          <!-- Quality Dropdown -->
-          <div class="column">
-            <div class="dropdown">
-              <input
-                id="quality-select"
-                class="dropdown-field"
-                name="quality"
-                type="text"
-                value="{{ quality }}"
-                placeholder="Quality..."
-                readonly="true"
-              />
-              <div class="dropdown-content">
-                <button class="change-quality" type="button" name="goddard">Goddard</button>
-                <button class="change-quality" type="button" name="gold">Gold</button>
-                <button class="change-quality" type="button" name="silver">Silver</button>
-                <button class="change-quality" type="button" name="radium">Radium</button>
-                <button class="change-quality" type="button" name="pyrite">Pyrite</button>
+  /* --- 🎨 Search Form 🎨 --- */
+  .search-form-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem 1.05rem; 
+    align-items: end; 
+  }
+  .search-group { display: flex; flex-direction: column; }
+  .search-group label,
+  .results-container h3 {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--text-primary, #1f2937);
+    line-height: 1.25;
+    margin-bottom: 0.5rem;
+  }
+  .search-form-container input,
+  .search-form-container select {
+    font-size: 11.2px !important;
+    padding: 4.2px 8.4px !important;
+    border: 1px solid var(--border-color, #ccc) !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    width: 100% !important;
+    box-sizing: border-box !important; 
+    margin-bottom: 0 !important; 
+    transition: all 0.2s ease !important;
+    height: 27px;
+    font-family: inherit;
+    color: var(--text-primary);
+  }
+  .search-form-container input:focus,
+  .search-form-container select:focus {
+    border-color: var(--nicer-light-blue, #3b82f6) !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+    outline: none;
+  }
+  
+  .search-group-searchby { grid-column: 1 / 3; }
+  .search-group-quality { grid-column: 1 / 2; }
+  .search-group-searchtext { grid-column: 2 / 3; }
+  .search-group-button { grid-column: 1 / 3; }
+
+  .btn-search {
+    width: 100%;
+    font-size: 11.2px !important;
+    padding: 0.4rem 0.7rem !important;
+    border-radius: 6px !important;
+    height: 26.6px !important;
+    line-height: 1.3;
+    font-weight: 600;
+    border: 1px solid var(--nicer-light-blue, #3b82f6) !important;
+    color: var(--nicer-light-blue, #3b82f6) !important;
+    transition: all 0.2s ease;
+  }
+  .btn-search:hover {
+    background-color: var(--nicer-light-blue, #3b82f6) !important;
+    border-color: var(--nicer-light-blue, #3b82f6) !important;
+    color: white !important;
+  }
+
+  /* --- 🎨 Results Area 🎨 --- */
+  .results-container { margin-top: 1.4rem; padding-top: 0.7rem; }
+
+  #lc-theater-panel { 
+      position: fixed !important; 
+      top: 50% !important; 
+      left: 50% !important; 
+      transform: translate(-50%, -50%) !important; 
+      display: none; 
+      z-index: 10000 !important; 
+      background: transparent !important;
+  }
+  #theater-overlay { 
+      z-index: 9999 !important; 
+      background: rgba(0,0,0,0.8) !important;
+  }
+
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+  .results-left, .results-right { display: flex; flex-direction: column; gap: 0.7rem; }
+  .results-container h3 {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+  }
+
+  /* --- 🎨 Info Box / List Box 🎨 --- */
+  .info-box {
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: #fff; 
+    border-radius: 8px; 
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    padding: 1.05rem;
+    width: 100%; 
+    box-sizing: border-box; 
+    min-height: 175px;
+    max-height: 175px;
+    overflow-y: auto;
+  }
+  .info-box ul { list-style: none; padding: 0; margin: 0; }
+  .info-box li {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+  }
+  .info-box li:last-child { border-bottom: none; }
+  .info-box li strong { font-weight: 600; color: var(--text-primary); margin-right: 1rem; }
+  .info-box li span { color: var(--text-secondary); text-align: right; }
+
+  /* --- 🎨 Plot Selection Styling 🎨 --- */
+  .plot-selection-box { display: flex; flex-direction: column; gap: 0rem; padding: 0.3rem !important; overflow-y: hidden !important; }
+  .plot-checkbox { display: flex; align-items: center; gap: 0.35rem; }
+  .plot-checkbox input { transform: scale(1.15, 0.85); transform-origin: left center; margin-right: 0.1rem; }
+  .plot-checkbox label { font-size: 0.65rem; color: var(--text-secondary); }
+
+
+  /* --- 🎨 Buttons 🎨 --- */
+  .btn-sketch {
+    font-size: 0.63rem !important;
+    font-weight: 600 !important;
+    padding: 0.5rem 0.7rem !important;
+    border-radius: 6px !important;
+    height: 26.6px !important; 
+    line-height: 1.3 !important; 
+    text-transform: none !important;
+    text-align: center;
+    width: 100%; 
+    cursor: pointer;
+    background: #fff !important;
+    border: 1px solid var(--border-color, #ccc) !important;
+    color: var(--text-primary, #333) !important;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .btn-sketch:hover { background: var(--bg-secondary, #f8fafc) !important; }
+  .stacked-btn { margin-top: 0.7rem; }
+
+  /* --- 🎨 Plot Container 🎨 --- */
+  #plots {
+    width: 100%;
+    min-height: 240px;
+    margin: 0 auto 1.4rem;
+  }
+
+  #plots .plot-type-section,
+  #global-safe-container .plot-type-section {
+    width: 100%;
+    margin-bottom: 1.1rem;
+  }
+
+  #plots .plot-container,
+  #combined-hid-plot {
+    width: 100%;
+  }
+
+  #global-safe-container {
+    width: 100%;
+    margin: 0 auto 1.4rem;
+  }
+
+  /* --- 🎨 Modal 🎨 --- */
+  .modal-overlay {
+    display: none; position: fixed; z-index: 1000; left: 0; top: 0;
+    width: 100%; height: 100%; overflow: auto; background-color: rgba(0, 0, 0, 0.6);
+  }
+  .modal-content {
+    background-color: var(--bg-secondary, #fefefe); color: var(--text-primary, #333);
+    margin: 10vh auto; padding: 14px; border: 1px solid var(--border-color, #888);
+    border-radius: 1rem; width: 90%; max-width: 1200px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border-color, #eee); padding-bottom: 1rem;
+  }
+  .modal-header h2 { margin: 0; color: var(--text-primary, #333); }
+  .modal-close-btn {
+    color: var(--text-secondary, #aaa); font-size: 28px; font-weight: bold;
+    cursor: pointer; line-height: 1;
+  }
+  .modal-close-btn:hover, .modal-close-btn:focus { color: var(--text-primary, #000); text-decoration: none; }
+  .modal-body { padding-top: 1.5rem; max-height: 70vh; overflow-y: auto; }
+  .modal-body .gti-table { width: 100%; border-collapse: collapse; }
+  .modal-body .gti-table th:first-child, .modal-body .gti-table td:first-child,
+  .modal-body .gti-table th:last-child, .modal-body .gti-table td:last-child { text-align: center; }
+  .modal-body .gti-table td:first-child { vertical-align: middle; }
+
+  /* --- 🎨 List Styling 🎨 --- */
+  #obsid-search-input {
+    font-size: 11.2px !important;
+    padding: 4.2px 8.4px !important;
+    border: 1px solid var(--border-color, #ccc) !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    height: 27px;
+    font-family: inherit;
+    color: var(--text-primary);
+  }
+  #obsid-search-input:focus {
+    border-color: var(--nicer-light-blue, #3b82f6) !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+    outline: none;
+  }
+
+  .list-group-scrollable {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    overflow-y: auto;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 8px; 
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); 
+  }
+  
+  #all-obsids-list, #selected-obsids-list {
+    min-height: 175px;
+    max-height: 175px; 
+  }
+  
+  .list-group-scrollable li {
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+    cursor: pointer;
+    font-size: 0.63rem;
+    color: var(--text-secondary);
+  }
+  .list-group-scrollable li:last-child { border-bottom: none; }
+  .list-group-scrollable li:hover { background: var(--bg-secondary, #f8fafc); color: var(--text-primary); }
+
+  #selected-obsids-list li { display: flex; justify-content: space-between; align-items: center; }
+  .remove-btn { color: #ef4444; font-weight: bold; font-size: 0.7rem; cursor: pointer; padding: 2px 5px; }
+  .remove-btn:hover { color: #b91c1c; }
+
+  /* --- 🎨 ObsID Separator 🎨 --- */
+  .obsid-separator {
+    display: flex; align-items: center; text-align: center;
+    margin: 2rem 0 1rem 0; width: 100%;
+  }
+  .obsid-separator::before, .obsid-separator::after { content: ''; flex: 1; border-bottom: 2px solid #e5e7eb; }
+  .obsid-separator:not(:empty)::before { margin-right: 1rem; }
+  .obsid-separator:not(:empty)::after { margin-left: 1rem; }
+
+  .obsid-text {
+    font-size: 0.98rem; font-weight: 800; color: #4b5563;       
+    text-transform: uppercase; letter-spacing: 0.5px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .obsid-value-red { color: #dc2626; font-family: 'Courier New', monospace; margin-left: 0.5rem; }
+
+
+  /* --- 🎨 70% Scale Override for Right Column Dynamic Content 🎨 --- */
+  .layout-right-column h3 {
+    font-size: 0.98rem !important;
+    margin-bottom: 0.75rem !important;
+    display: flex !important; 
+    align-items: center !important; 
+    text-align: center !important;
+    width: 100% !important;
+    color: #4b5563 !important;       
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    font-weight: 800 !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+  }
+  .layout-right-column h3::before, .layout-right-column h3::after {
+    content: '' !important; 
+    flex: 1 !important; 
+    border-bottom: 2px solid #e5e7eb !important;
+  }
+  .layout-right-column h3:not(:empty)::before { margin-right: 1rem !important; }
+  .layout-right-column h3:not(:empty)::after { margin-left: 1rem !important; }
+  .layout-right-column h4 {
+    font-size: 0.7rem !important;
+    margin-bottom: 0.35rem !important;
+  }
+  .remove-observation-btn {
+    font-size: 0.7rem !important;
+    padding: 0.35rem 0.7rem !important;
+    border-radius: 4px !important;
+  }
+  .fetch-gti label, .fetch-gti span {
+    font-size: 0.65rem !important;
+  }
+  .fetch-gti button, .gti-cross-link-toggle {
+    font-size: 0.7rem !important;
+    padding: 0.35rem 0.7rem !important;
+    border-radius: 4px !important;
+  }
+
+  /* Compact scientific controls with softer graphite definition. */
+  .page-layout-container input:not([type='checkbox']):not([type='range']),
+  .page-layout-container select,
+  #obsid-search-input {
+    border: 1px solid #b8bec7 !important;
+    border-radius: 6px !important;
+    background: #fbfcfd !important;
+    color: #111827 !important;
+    box-shadow: inset 0 1px 1px rgb(15 23 42 / 0.025) !important;
+  }
+
+  .page-layout-container input:not([type='checkbox']):not([type='range']):focus,
+  .page-layout-container select:focus,
+  #obsid-search-input:focus {
+    border-color: #6b7280 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgb(107 114 128 / 0.14) !important;
+  }
+
+  .btn-search,
+  .btn-sketch,
+  .page-layout-container .btn,
+  .page-layout-container .btn-primary,
+  .page-layout-container .btn-outline,
+  .page-layout-container .btn-dark {
+    border: 1px solid #b8bec7 !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    color: #111827 !important;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05) !important;
+  }
+
+  .btn-search:hover,
+  .btn-sketch:hover,
+  .page-layout-container .btn:hover,
+  .page-layout-container .btn-primary:hover,
+  .page-layout-container .btn-outline:hover,
+  .page-layout-container .btn-dark:hover {
+    border-color: #7d8590 !important;
+    background: #f3f4f6 !important;
+    color: #111827 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 3px 7px rgb(15 23 42 / 0.09) !important;
+  }
+
+  .page-layout-container button:disabled {
+    border-color: #9ca3af !important;
+    background: #f3f4f6 !important;
+    color: #9ca3af !important;
+    cursor: not-allowed;
+  }
+
+  /* Soft floating panels with enough definition for dense scientific data. */
+  #general-info-box,
+  .list-group-scrollable,
+  .plot-selection-box,
+  #gti-selector-box {
+    border: 1px solid #aeb5bf !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.045),
+      0 6px 16px rgb(15 23 42 / 0.075) !important;
+  }
+
+  .page-layout-container input[type='checkbox'] {
+    border: 1px solid #d1d5db !important;
+    background: #fff !important;
+  }
+
+  .page-layout-container input[type='checkbox']:checked {
+    border-color: #d1d5db !important;
+    background: #fff !important;
+  }
+
+  .page-layout-container input[type='checkbox']::before {
+    background: transparent !important;
+    color: #dc2626 !important;
+    font-size: 1rem !important;
+    line-height: 1.1 !important;
+  }
+
+
+
+
+</style>
+{% endblock %} 
+
+{% block content %}
+<div class="page-layout-container">
+  
+  <div class="layout-left-column">
+    
+    <section class="section">
+      <div class="container">
+        
+        <form id="plot-graph" method="post" style="margin-bottom: 0">
+            {% csrf_token %}
+            <div class="search-form-container">
+              
+              <div class="search-group search-group-searchby">
+                <label for="search-type">Search by:</label>
+                <select id="search-type" name="search_type">
+                  <option value="obs_id" selected>Observation ID</option>
+                  <option value="source">Source Name</option>
+                </select>
+              </div>
+
+              <div class="search-group search-group-quality">
+                <label for="quality-select">Quality:</label>
+                <div class="dropdown">
+                  <select id="quality-select" name="quality" class="dropdown-field">
+                    <option value="goddard" {% if quality == 'goddard' %}selected{% endif %}>Goddard</option>
+                    <option value="gold" {% if quality == 'gold' %}selected{% endif %}>Gold</option>
+                    <option value="silver" {% if quality == 'silver' %}selected{% endif %}>Silver</option>
+                    <option value="radium" {% if quality == 'radium' %}selected{% endif %}>Radium</option>
+                    <option value="pyrite" {% if quality == 'pyrite' %}selected{% endif %}>Pyrite</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="search-group search-group-searchtext">
+                <label for="observation-search" id="search-input-label">Search database for ObsID/Source:</label>
+                <div class="dropdown" id="obs-id-dropdown">
+                  <input
+                    id="observation-search"
+                    name="obs_id"
+                    type="text"
+                    value="{{ obsID }}"
+                    placeholder="Observation ID..."
+                  />
+                  <div id="observation-options" class="dropdown-content"></div>
+                </div>
+                <div class="dropdown" id="source-name-dropdown" style="display: none">
+                  <input
+                    id="source-search"
+                    name="source"
+                    type="text"
+                    value="{{ sourceName }}"
+                    placeholder="Source Name..."
+                  />
+                  <div id="source-options" class="dropdown-content"></div>
+                </div>
+              </div>
+
+              <div class="search-group search-group-button">
+                <button type="submit" class="btn-search">
+                  search
+                </button>
               </div>
             </div>
-          </div>
+          </form>
+          
+          <div id="observation-details" class="results-container">
+            
+            <div class="results-grid">
+              
+              <div class="results-left">
+                <h3>Observation Metadata:</h3>
+                <div class="info-box" id="general-info-box">
+                  <ul>
+                    <li class="plot-placeholder"><strong>source:</strong><span>---</span></li>
+                    <li class="plot-placeholder"><strong>OBSID:</strong><span>---</span></li>
+                    <li class="plot-placeholder"><strong>Total no. of GTI's:</strong><span>---</span></li>
+                    <li class="plot-placeholder"><strong>RA(°):</strong><span>---</span></li>
+                    <li class="plot-placeholder"><strong>DEC(°):</strong><span>---</span></li>
+                  </ul>
+                </div>
+              </div>
+              
+              <div class="results-right">
+                <h3 id="all-obsids-title">All ObsIDs for...</h3>
+                <input type="text" id="obsid-search-input" class="form-control" placeholder="Search ObsID in list...">
+                <ul id="all-obsids-list" class="list-group-scrollable">
+                  <li class="plot-placeholder" aria-disabled="true">ObsID 1</li>
+                  <li class="plot-placeholder" aria-disabled="true">ObsID 2</li>
+                  <li class="plot-placeholder" aria-disabled="true">ObsID 3</li>
+                  <li class="plot-placeholder" aria-disabled="true">ObsID 4</li>
+                  <li class="plot-placeholder" aria-disabled="true">ObsID 5</li>
+                  <li class="plot-placeholder" aria-disabled="true">ObsID n</li>
+                </ul>
+              </div>
+            </div>
 
-          <!-- Submit Button -->
-          <div class="column" style="display: flex; align-items: end">
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1rem">
-              <i class="fas fa-search"></i>
-              Search & Plot
+            <div class="obsid-separator">
+              <span id="current-obsid-display" class="obsid-text">
+                Current ObsID: <span class="obsid-value-red">---</span>
+              </span>
+            </div>
+
+            <div class="results-grid" style="margin-top: 0.7rem;">
+              
+              <div class="results-left">
+                <h3>Selected ObsIDs for: <span id="selected-source-label">---</span></h3>
+                <ul id="selected-obsids-list" class="list-group-scrollable" style="min-height: 126px; max-height: 126px; margin-bottom: 0.7rem;">
+                  <li class="plot-placeholder plot-placeholder--selected active-item" aria-disabled="true">obsid<span class="plot-placeholder__remove" aria-hidden="true">&times;</span></li>
+                </ul>
+
+                <h3>Available GTIs for: <span id="selected-obsid-label" class="obsid-value-red">---</span></h3>
+                <div id="gti-selector-box" class="info-box" style="height: 126px; min-height: 126px; max-height: 126px; padding: 0;">
+
+                      <ul id="gti-list" class="list-group-scrollable" style="height: 100%; min-height: 0; max-height: none; border: none; box-shadow: none;">
+                          <li class="plot-placeholder plot-placeholder--gti" aria-disabled="true">GTI 1</li>
+                          <li class="plot-placeholder plot-placeholder--gti" aria-disabled="true">GTI 2</li>
+                          <li class="plot-placeholder plot-placeholder--gti" aria-disabled="true">GTI n</li>
+                      </ul>
+                  </div>
+              </div>
+
+              <div class="results-right">
+                
+                <form id="plot-selection-form" method="post">
+                  {% csrf_token %}
+                  <h3 id="plot-selection-title">Select Plot Types for...</h3>
+                  <div class="plot-selection-box info-box" style="min-height: 154px; margin-bottom: 1.05rem;">
+                    <div class="plot-checkbox">
+                      <input type="checkbox" id="plot-spectrum" name="plot_types" value="spectrum">
+                      <label for="plot-spectrum">Spectrum</label>
+                    </div>
+                    <div class="plot-checkbox">
+                      <input type="checkbox" id="plot-summed-spectrum" name="plot_types" value="summed_spectrum">
+                      <label for="plot-summed-spectrum">Summed Spectrum</label>
+                    </div>
+                    <div class="plot-checkbox">
+                      <input type="checkbox" id="plot-light-curve" name="plot_types" value="light_curve">
+                      <label for="plot-light-curve">Light Curve</label>
+                    </div>
+                    <div class="plot-checkbox">
+                      <input type="checkbox" id="plot-pds" name="plot_types" value="power_density_spectrum">
+                      <label for="plot-pds">Power Density Spectrum</label>
+                    </div>
+                    <div class="plot-checkbox">
+                      <input type="checkbox" id="plot-hid" name="plot_types" value="hardness_intensity_diagram">
+                      <label for="plot-hid">Hardness Intensity Diagram</label>
+                    </div>
+                  </div>
+
+                  <div id="global-tools-section" class="hide">
+                    <h3>Generic View of Source</h3>
+                    <div class="plot-selection-box info-box" style="min-height: auto; padding: 0.7rem; border: 1px solid #e5e7eb; background-color: #fff;">
+                      <div class="plot-checkbox">
+                        <input type="checkbox" id="plot-global-hid" name="plot_types" value="global-hid">
+                        <label for="plot-global-hid">
+                          Global HID Diagram
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  
+                  <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                    <div style="display: flex; gap: 0.35rem;">
+                      <button type="button" id="download-obs-btn" class="btn-sketch download-data" data-type="obs" style="flex: 1;">Download</button>
+                      <button type="button" id="show-gti-btn" class="btn-sketch" style="flex: 1;">GTI Details</button>
+                    </div>
+                    <button type="submit" form="plot-selection-form" id="plot-selected-btn" class="btn-search" style="width: 100%;">
+                      Plot
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
+            </div>
+          </div> 
+      </div> 
+    </section>
+  </div> 
+
+  <div class="layout-right-column">
+    <section class="section">
+      <div class="container">
+        <div id="plot-notifications" role="status" aria-live="polite"></div>
+        <div id="plots"></div> 
+
+        <div id="remove-obs" style="display: flex; gap: 0.7rem; flex-wrap: wrap; justify-content: center"></div>
+
+        <form id="add-obs" method="post" class="hide" style="text-align: center; margin-top: 1.4rem">
+          {% csrf_token %}
+          <button id="add-obs-btn" type="button" class="btn-outline">
+            <i class="fas fa-plus"></i>
+            Add Another Observation
+          </button>
+          <div id="add-obs-dropdown" class="hide dropdown" style="max-width: 280px; margin: 0.7rem auto 0">
+            <input
+              id="additional-observation-search"
+              class="dropdown-field"
+              name="obs_id"
+              type="text"
+              value="{{ obsID }}"
+              placeholder="Enter Observation ID..."
+              style="color: #dc2626; font-weight: bold;"
+            />
+            <div id="additional-observation-options" class="dropdown-content"></div>
+            <button type="submit" class="btn-primary" style="margin-top: 0.7rem">
+              <i class="fas fa-check"></i>
+              Add
             </button>
           </div>
-        </div>
-
-        <!-- Advanced Search Button -->
-        <!-- <div style="text-align: center; margin-top: 1rem">
-          <button type="button" id="advance-search-btn" class="btn btn-outline" disabled>
-            <i class="fas fa-filter"></i>
-            Advanced Search (Coming Soon)
-          </button>
-        </div> -->
-
-        <!-- Advanced Search Section - Commented Out -->
-        <!--
-        <div
-          id="advanced-search"
-          style="
-            display: none;
-            margin-top: 2rem;
-            padding: 2rem;
-            background: var(--bg-color);
-            border-radius: 0.75rem;
-            border: 1px solid var(--border-color);
-          "
-        >
-          <h3 style="margin-bottom: 1.5rem; color: var(--text-primary)">Observation ID Summary</h3>
-          <div class="row" style="gap: 1rem">
-            <div class="column">
-              <label for="ra">RA (degrees):</label>
-              <input id="ra" class="dropdown-field" name="ra" type="text" placeholder="Right Ascension..." />
-            </div>
-            <div class="column">
-              <label for="dec">DEC (degrees):</label>
-              <input id="dec" class="dropdown-field" name="dec" type="text" placeholder="Declination..." />
-            </div>
-            <div class="column">
-              <label for="tstart_tt">TStart_TT:</label>
-              <input id="tstart_tt" class="dropdown-field" name="tstart_tt" type="text" placeholder="Tstart_tt..." />
-            </div>
-            <div class="column">
-              <label for="tstop_tt">TStop_TT:</label>
-              <input id="tstop_tt" class="dropdown-field" name="tstop_tt" type="text" placeholder="Tstop_tt..." />
-            </div>
-          </div>
-          <div class="row" style="gap: 1rem; margin-top: 1rem">
-            <div class="column">
-              <label for="ndets_used">Detectors Used:</label>
-              <input id="ndets_used" class="dropdown-field" name="ndets_used" type="text" placeholder="ndets_used..." />
-            </div>
-            <div class="column">
-              <label for="ushoot_net_rate">Undershoot Rate:</label>
-              <input
-                id="ushoot_net_rate"
-                class="dropdown-field"
-                name="ushoot_net_rate"
-                type="text"
-                placeholder="Undershoot..."
-              />
-            </div>
-            <div class="column">
-              <label for="oshoot_net_rate">Overshoot Rate:</label>
-              <input
-                id="oshoot_net_rate"
-                class="dropdown-field"
-                name="oshoot_net_rate"
-                type="text"
-                placeholder="Overshoot..."
-              />
-            </div>
-          </div>
-        </div>
-        -->
-      </form>
-    </div>
-  </div>
-</section>
-
-<!-- Results Section -->
-<section class="section">
-  <div class="container">
-    <div id="obs-info" class="info-container hide" style="margin-bottom: 2rem">
-      <h3 style="margin-bottom: 1rem; color: var(--text-primary)">Observation Information</h3>
-      <table id="obs-info-table" class="info-table obs-id-table"></table>
-    </div>
-
-    <div id="plots" style="margin-bottom: 2rem"></div>
-
-    <div id="remove-obs" style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center"></div>
-
-    <form id="add-obs" method="post" class="hide" style="text-align: center; margin-top: 2rem">
-      {% csrf_token %}
-      <button id="add-obs-btn" type="button" class="btn btn-outline">
-        <i class="fas fa-plus"></i>
-        Add Another Observation
-      </button>
-      <div id="add-obs-dropdown" class="hide dropdown" style="max-width: 400px; margin: 1rem auto 0">
-        <input
-          id="additional-observation-search"
-          class="dropdown-field"
-          name="obs_id"
-          type="text"
-          value="{{ obsID }}"
-          placeholder="Enter Observation ID..."
-        />
-        <div class="dropdown-content"></div>
-        <button type="submit" class="btn btn-primary" style="margin-top: 1rem">
-          <i class="fas fa-check"></i>
-          Add
-        </button>
+        </form>
       </div>
-    </form>
+    </section>
   </div>
-</section>
+</div>
+
+
+<div id="gti-modal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="gti-modal-title">GTI Details</h2>
+      <span class="modal-close-btn">&times;</span>
+    </div>
+    <div class="modal-body" id="gti-modal-body"></div>
+  </div>
+</div>
+
+
+<div id="theater-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:9998;"></div>
+<div id="lc-theater-panel" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width: 95vw; height: 95vh; background:transparent; z-index:9999; font-family: 'Times New Roman', serif; overflow: hidden; padding: 14px; box-sizing: border-box;">
+    
+    <!-- Independent Close Button -->
+    <button onclick="$('#lc-theater-panel, #theater-overlay').fadeOut(200)" 
+            style="position: absolute; right: 7px; top: 7px; border: 1px solid #ddd; background: #fff; color: #333; font-size: 21px; font-weight: normal; width: 35px; height: 35px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10005; transition: all 0.1s; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+        &times;
+    </button>
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; box-sizing: border-box;">
+        
+        <div id="theater-page-content" style="display: flex; gap: 10px; background: transparent; align-items: stretch; width: 100%; flex: 1; min-height: 0;">
+            
+            <!-- 1st CONTAINER: PLOTS BOX -->
+            <div id="theater-plot-box" style="flex: 1; border: 1px solid #ddd; padding: 10px; background: #fff; position: relative; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); min-width: 0;">
+                
+                <!-- Header: obsid | source -->
+                <div style="text-align: center; margin-bottom: 10px; border-bottom: 2px solid #eee; padding-bottom: 3.5px;">
+                    <div style="font-family: monospace; font-size: 16px; font-weight: normal; text-transform: uppercase; color: #333;">
+                        obsid - <span id="theater-obs-id-label">xxxxxx</span> | source - <span id="theater-source-label">xxxx</span>
+                    </div>
+                </div>
+
+                <!-- Scrollable Plot Grid -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 45vh; gap: 10px; flex: 1; min-height: 0; position: relative; overflow-y: auto; padding-right: 10px;">
+                    
+                    <!-- LOADING OVERLAY -->
+                    <div id="theater-loading-overlay" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(3px); z-index: 10; align-items: center; justify-content: center; border-radius: 4px;">
+                        <div style="font-family: monospace; font-size: 15px; font-weight: bold; color: #333; background: #fff; padding: 10.5px 21px; border: 2px solid #333; border-radius: 5.6px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                            GENERATING PLOTS...
+                        </div>
+                    </div>
+                    <!-- Row 1 Left: Global HID -->
+                    <div style="border: 1px solid #eee; background: #fff; display: flex; flex-direction: column; border-radius: 4px; min-height: 0; overflow: hidden;">
+                        <div style="text-align: center; font-family: monospace; font-size: 10px; font-weight: bold; border-bottom: 2px solid #ccc; padding: 4px; font-size: 10px; background: #f9f9f9; color: black;">GLOBAL HID-DIAGRAM</div>
+                        <div id="theater-global-hid-plot" style="position: relative; width: 100%; flex: 1; min-height: 0;"></div>
+                    </div>
+                    <!-- Row 1 Right: Global LC -->
+                    <div style="border: 1px solid #eee; background: #fff; display: flex; flex-direction: column; border-radius: 4px; min-height: 0; overflow: hidden;">
+                        <div style="text-align: center; font-family: monospace; font-size: 10px; font-weight: bold; border-bottom: 2px solid #ccc; padding: 4px; font-size: 10px; background: #f9f9f9; color: black;">GLOBAL LC</div>
+                        <div id="theater-global-lc-plot" style="position: relative; width: 100%; flex: 1; min-height: 0;"></div>
+                    </div>
+                    <!-- Row 2 Left: Spectrum -->
+                    <div style="border: 1px solid #eee; background: #fff; display: flex; flex-direction: column; border-radius: 4px; min-height: 0; overflow: hidden;">
+                        <div style="text-align: center; font-family: monospace; font-size: 10px; font-weight: bold; border-bottom: 2px solid #ccc; padding: 4px; font-size: 10px; background: #f9f9f9; color: black;">SPECTRUM</div>
+                        <div id="theater-spectrum-plot" style="position: relative; width: 100%; flex: 1; min-height: 0;"></div>
+                    </div>
+                    <!-- Row 2 Right: Light Curve -->
+                    <div style="border: 1px solid #eee; background: #fff; display: flex; flex-direction: column; border-radius: 4px; min-height: 0; overflow: hidden;">
+                        <div style="text-align: center; font-family: monospace; font-size: 10px; font-weight: bold; border-bottom: 2px solid #ccc; padding: 4px; font-size: 10px; background: #f9f9f9; color: black;">LIGHT-CURVE</div>
+                        <div id="theater-lc-plot" style="position: relative; width: 100%; flex: 1; min-height: 0;"></div>
+                    </div>
+                    <!-- Row 3 Left: PDS -->
+                    <div style="border: 1px solid #eee; background: #fff; display: flex; flex-direction: column; border-radius: 4px; min-height: 0; overflow: hidden;">
+                        <div style="text-align: center; font-family: monospace; font-size: 10px; font-weight: bold; border-bottom: 2px solid #ccc; padding: 4px; font-size: 10px; background: #f9f9f9; color: black;">PDS</div>
+                        <div id="theater-pds-plot" style="position: relative; width: 100%; flex: 1; min-height: 0;"></div>
+                    </div>
+                    <!-- Row 3 Right: Local HID -->
+                    <div style="border: 1px solid #eee; background: #fff; display: flex; flex-direction: column; border-radius: 4px; min-height: 0; overflow: hidden;">
+                        <div style="text-align: center; font-family: monospace; font-size: 10px; font-weight: bold; border-bottom: 2px solid #ccc; padding: 4px; font-size: 10px; background: #f9f9f9; color: black;">HID-DIAGRAM</div>
+                        <div id="theater-hid-plot" style="position: relative; width: 100%; flex: 1; min-height: 0;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2nd CONTAINER: OBSID LIST BOX -->
+            <div id="theater-obsid-box" style="width: 140px; border: 1px solid #ddd; padding: 10px; background: #fff; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); min-height: 0;">
+                <div style="font-family: monospace; font-size: 12.6px; font-weight: normal; text-align: center; margin-bottom: 10px; border-bottom: 2px solid #eee; padding-bottom: 3.5px; color: #333;">OBSID'S</div>
+                <div id="theater-obsid-list" style="overflow-y: auto; flex: 1; font-family: monospace; font-size: 10px; display: flex; flex-direction: column; gap: 5px; color: #444;">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 3rd CONTAINER: GENERATE GIF BOX -->
+        <div id="theater-gif-box" style="margin-top: 10.5px; flex-shrink: 0; text-align: center; display: flex; justify-content: center; gap: 7px;">
+            <button id="theater-gif-btn" class="btn btn-sm btn-dark" style="box-shadow: 0 4px 10px rgba(0,0,0,0.2); border-radius:3.5px; height: 40px; width:140px; font-size: 14px !important; display:inline-block;"> Generate GIF </button>
+            <button id="theater-play-btn" class="btn btn-sm btn-primary" style="box-shadow: 0 4px 10px rgba(0,0,0,0.2); border-radius:3.5px; height: 40px; width:140px; font-size: 14px !important; display:inline-block;"> ▶ Play Animation </button>
+        </div>
+
+    </div>
+</div>
+
 {% endblock %}

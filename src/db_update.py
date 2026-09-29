@@ -179,7 +179,7 @@ def process_dir(
     min_num: int = 1000
     file: str
     root: str = root_file[0]
-    relative_root: str = root.replace(DATA_DIR, '') or '/'
+    relative_root: str = root.replace(DATA_DIR, '').lstrip('/') or '/'
     dir_name: str = os.path.basename(relative_root) or '/'
     parent_dir: str = os.path.dirname(relative_root) or '/'
     keys: tuple[str, ...] = (

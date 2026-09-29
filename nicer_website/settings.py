@@ -36,9 +36,12 @@ with open(os.path.join(BASE_DIR, 'db_user.json'), mode='r', encoding='utf8') as 
 with open(os.path.join(BASE_DIR, 'config.json'), mode='r', encoding='utf8') as file:
     CONFIG = json.load(file)
 
-_config_data_dir = CONFIG.get('data_dir', '../testset/')
-DATA_DIR = str((BASE_DIR / _config_data_dir).resolve()) \
-    if not os.path.isabs(_config_data_dir) else _config_data_dir
+_configured_data_dir = Path(CONFIG['data_dir']).expanduser()
+DATA_DIR = str(
+    _configured_data_dir
+    if _configured_data_dir.is_absolute()
+    else (BASE_DIR / _configured_data_dir).resolve()
+)
 
 ALLOWED_HOSTS = ['127.0.0.1', '0.0.0.0']
 
@@ -137,10 +140,22 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'nicer_website/static'),
-    ('nicer_data', CONFIG['data_dir']),
+    ('nicer_data', DATA_DIR),
 ]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.1/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# 🟢 PRODUCTION-READY CACHING: Uses system /tmp to keep project folder clean
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': '/tmp/nicer_theater_cache',
+        'TIMEOUT': 86400, # 24 hours
+        'OPTIONS': {
+            'MAX_ENTRIES': 1000
+        }
+    }
+}
