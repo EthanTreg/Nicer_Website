@@ -31,7 +31,7 @@
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="{% url 'index' %}" />
+    <meta property="og:url" content="{% url 'pages:index' %}" />
     <meta
       property="og:title"
       content="{% block og_title %}NASA NICER - Neutron star Interior Composition Explorer{% endblock %}"
@@ -44,7 +44,7 @@
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="{% url 'index' %}" />
+    <meta property="twitter:url" content="{% url 'pages:index' %}" />
     <meta property="twitter:title" content="{% block twitter_title %}NASA NICER Data Platform{% endblock %}" />
     <meta
       property="twitter:description"
@@ -53,9 +53,7 @@
     <meta property="twitter:image" content="/static/images/nicer-twitter-image.jpg" />
 
     <!-- Additional meta tags -->
-    <meta name="robots" content="index, follow" />
-    <meta name="googlebot" content="index, follow" />
-    <link rel="canonical" href="{% url 'index' %}" />
+    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
 
     <!-- PWA -->
     <link rel="manifest" href="{% static 'manifest.json' %}" />
@@ -78,15 +76,12 @@
       const CSRF_TOKEN = '{{ csrf_token }}';
     </script>
 
-    <!-- Loading Screen Script (load immediately) -->
-    <!-- <script src="{% static 'js/loading-screen.js' %}"></script> -->
-
-    {% include 'navbar.html' %}
+    {% include 'components/navbar.html' %}
 
     <main>{% block content %}{% endblock %}</main>
 
     <!-- Conditionally include footer -->
-    {% if not request.path|slice:":7" == "/plots/" %} {% include 'footer.html' %} {% endif %}
+    {% if not request.path|slice:":7" == "/plots/" %} {% include 'components/footer.html' %} {% endif %}
 
     <!-- Scripts -->
     <script src="{% static 'js/performance.js' %}"></script>
@@ -115,7 +110,7 @@
           if (
             window.NICEREnhancements &&
             (window.location.pathname.includes('/plots/') ||
-              document.querySelector('#plot-graph') ||
+              document.querySelector('#fetch-obs') ||
               document.querySelector('.plot-container'))
           ) {
             window.NICEREnhancements.showNotification('Welcome to NASA NICER Interactive Analysis!', 'info', 4000);

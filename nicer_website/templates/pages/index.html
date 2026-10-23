@@ -15,8 +15,7 @@
           <i class="fas fa-chart-line"></i>
           Explore Data
         </a>
-        {% url 'file_mgr:directory' '/' as file_mgr_url %}
-        <a href="{{ file_mgr_url }}" class="btn btn-outline">
+        <a href="{% url 'file_mgr:file_mgr' %}" class="btn btn-outline">
           <i class="fas fa-database"></i>
           Browse Archive
         </a>
@@ -177,8 +176,7 @@
           <i class="fas fa-rocket"></i>
           Start Analyzing
         </a>
-        {% url 'file_mgr:directory' '/' as file_mgr_url %}
-        <a href="{{ file_mgr_url }}" class="btn btn-outline">
+        <a href="{% url 'file_mgr:file_mgr' %}" class="btn btn-outline">
           <i class="fas fa-download"></i>
           Download Data
         </a>

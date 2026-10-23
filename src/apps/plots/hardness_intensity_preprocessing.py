@@ -83,15 +83,7 @@ def process_lc_file(filename: str) -> Tuple[ndarray, ndarray, ndarray, ndarray]:
 
     soft_band: ndarray = band2
     hard_band: ndarray = band3 + band4
-
-    with np.errstate(divide='ignore', invalid='ignore'):
-        hardness: ndarray = hard_band / soft_band
-
-    # Replace infinities and NaNs with NaN
-    hardness = np.where(np.isfinite(hardness), hardness, np.nan)
-
     intensity: ndarray = band1 + band2 + band3 + band4  # sum of all bands, keeping as rate
-
     return time, soft_band, hard_band, intensity
 
 
@@ -161,7 +153,13 @@ def get_hid_data_and_plot(
         try:
             # time, hardness, intensity = process_lc_file(lc_path)
             time, soft_band, hard_band, intensity = process_lc_file(lc_path)
-            hardness = hard_band / soft_band
+            # Undefined hardness where soft rate is zero, masked out below
+            hardness = np.divide(
+                hard_band,
+                soft_band,
+                out=np.full_like(hard_band, np.nan, dtype=float),
+                where=soft_band > 0,
+            )
         except Exception as e:
             logger.warning(f"Could not process file {lc_path}: {e}")
             continue

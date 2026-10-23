@@ -1,13 +1,15 @@
 {% extends 'base.html' %} {% load static %} {% block head %}
 <link rel="stylesheet" href="{% static '/css/plot.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/popup.css' %}" />
 <link rel="stylesheet" href="{% static '/css/interactive-linking.css' %}" />
 
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
 <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 
 <script>
-  const PLOT_GRAPH_URL = "{% url 'plots:plot_data' %}";
-  const PLOT_GTI_URL = "{% url 'plots:plot_gti' %}";
+  const FETCH_OBS_DATA_URL = "{% url 'plots:fetch_obs_data' %}";
+  const FETCH_PLOT_DATA_URL = "{% url 'plots:fetch_plot_data' %}";
+  const FETCH_PARTIAL_OBS_URL = "{% url 'plots:fetch_partial_obs' %}";
   let quality = '{{ quality }}';
 </script>
 
@@ -44,7 +46,7 @@
     <div class="card" style="padding: 2rem; border-radius: 1rem; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1)">
       <h2 style="margin-bottom: 1.5rem; color: var(--text-primary); text-align: center">Search Observations</h2>
 
-      <form id="plot-graph" method="post" style="margin-bottom: 0">
+      <form id="fetch-obs" method="post" style="margin-bottom: 0">
         {% csrf_token %}
         <div class="row" style="align-items: end; gap: 1rem">
           <div class="column">
@@ -108,7 +110,7 @@
           <div class="column" style="display: flex; align-items: end">
             <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1rem">
               <i class="fas fa-search"></i>
-              Search & Plot
+              Search
             </button>
           </div>
         </div>

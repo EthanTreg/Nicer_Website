@@ -15,19 +15,17 @@
 
       <div class="footer-section">
         <h3>Quick Links</h3>
-        <a href="#mission">Mission Overview</a>
-        <a href="#science">Science Goals</a>
-        <a href="#instruments">Instruments</a>
-        <a href="#data">Data Access</a>
-        <a href="#publications">Publications</a>
+        <a href="{% url 'pages:mission' %}">Mission Overview</a>
+        <a href="{% url 'pages:science' %}">Science Goals</a>
+        <a href="{% url 'pages:instruments' %}">Instruments</a>
+        <a href="{% url 'pages:data' %}">Data Access</a>
+        <a href="{% url 'pages:publications' %}">Publications</a>
       </div>
 
       <div class="footer-section">
         <h3>Data & Tools</h3>
-        {% url 'file_mgr:directory' '/' as file_mgr_url %}
-        <a href="{{ file_mgr_url }}">Browse Data Archive</a>
-        {% url 'plots:plots' as plots_url %}
-        <a href="{{ plots_url }}">Interactive Analysis</a>
+        <a href="{% url 'file_mgr:file_mgr' %}">Browse Data Archive</a>
+        <a href="{% url 'plots:plots' %}">Interactive Analysis</a>
         <a href="#api">API Documentation</a>
         <a href="#tutorials">Tutorials</a>
       </div>

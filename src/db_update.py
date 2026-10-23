@@ -5,12 +5,12 @@ directory found in config.json
 import os
 import re
 import argparse
-import subprocess
 from time import time
 from io import StringIO
 from threading import Lock
 from typing import Callable
 from functools import partial
+from dataclasses import dataclass, field
 from concurrent.futures import ThreadPoolExecutor
 
 import psycopg2
@@ -30,6 +30,64 @@ DB_CONFIG: dict[str, str] = {
     'user': DATABASES['default'].get('USER', ''),
     'password': DATABASES['default'].get('PASSWORD', ''),
 }
+
+
+@dataclass
+class DirData:
+    """
+    Dataclass to hold directory data for database insertion.
+
+    Attributes
+    ----------
+    gti : list[str | None]
+        List of GTI values for each file/directory
+    name : list[str | None]
+        List of names for each file/directory
+    quality : list[str | None]
+        List of quality values for each file/directory
+    path : list[str | None]
+        List of paths for each file/directory
+    file_type : list[str | None]
+        List of file types for each file/directory
+    type : list[str | None]
+        List of types (file or dir) for each file/directory
+    object : list[str | None]
+        List of object/source names for each file/directory
+    obs_id : list[str | None]
+        List of observation IDs for each file/directory
+    tstart_tt : list[str | None]
+        List of start times (TT) for each file/directory
+    tstop_tt : list[str | None]
+        List of stop times (TT) for each file/directory
+    ra : list[str | None]
+        List of right ascension values for each file/directory
+    dec : list[str | None]
+        List of declination values for each file/directory
+    ndets_used : list[str | None]
+        List of number of detectors used for each file/directory
+    ushoot_net_rate : list[str | None]
+        List of unshielded net rates for each file/directory
+    oshoot_net_rate : list[str | None]
+        List of other shielded net rates for each file/directory
+    goodx_0p5_12_rate : list[str | None]
+        List of good X-ray rates (0.5-12 keV) for each file/directory
+    """
+    ra: list[str | None] = field(default_factory=list)
+    dec: list[str | None] = field(default_factory=list)
+    gti: list[str | None] = field(default_factory=list)
+    name: list[str | None] = field(default_factory=list)
+    path: list[str | None] = field(default_factory=list)
+    type: list[str | None] = field(default_factory=list)
+    source: list[str | None] = field(default_factory=list)
+    obs_id: list[str | None] = field(default_factory=list)
+    quality: list[str | None] = field(default_factory=list)
+    tstop_tt: list[str | None] = field(default_factory=list)
+    file_type: list[str | None] = field(default_factory=list)
+    tstart_tt: list[str | None] = field(default_factory=list)
+    ndets_used: list[str | None] = field(default_factory=list)
+    ushoot_net_rate: list[str | None] = field(default_factory=list)
+    oshoot_net_rate: list[str | None] = field(default_factory=list)
+    goodx_0p5_12_rate: list[str | None] = field(default_factory=list)
 
 
 def create_table(data: dict[str, list[str | None]], batch_size: int = 10000) -> None:
@@ -97,57 +155,6 @@ def table_insert(data: dict[str, list[str | None]], batch_size: int = 10000) -> 
             for i, batch in enumerate(batches):
                 execute_values(cur, update, batch.swapaxes(0, 1), page_size=batch.shape[-1])
                 progress_bar(i, len(batches))
-
-
-def linux_count(directory: str) -> int:
-    """
-    Count the number of files and folders in the given directory using Linux command line
-
-    Parameters
-    ----------
-    directory : str
-        Directory to count files and folders
-
-    Returns
-    -------
-    int
-        Number of files and folders in the given directory
-    """
-    process_output = subprocess.run(
-            ['find', directory, '-printf', '.'],
-            capture_output=True,
-            check=True,
-    )
-    process_output = subprocess.run(
-        ['wc', '-c'],
-        input=process_output.stdout,
-        capture_output=True,
-        check=True,
-    ).stdout
-
-    return int(process_output.decode('utf-8').strip())
-
-
-def universal_count(directory: str) -> int:
-    """
-    Count the number of files and folders in the given directory using Python for compatibility
-
-    Parameters
-    ----------
-    directory : str
-        Directory to count files and folders
-
-    Returns
-    -------
-    int
-        Number of files and folders in the given directory
-    """
-    count = 0
-    for _, dirs, files in os.walk(directory):
-        count += len(files) + len(dirs)
-        print(f'\rCount: {count}', end='', flush=True)
-    print()  # Print a newline after counting is complete
-    return count
 
 
 def process_dir(
@@ -232,10 +239,11 @@ def process_dir(
             summary[mapped_key] = summary.pop(key)
 
     # Load data
-    data = {
+    data = summary | {
         'gti': [None],
         'name': [dir_name],
         'quality': [''],
+        'obs_id': [summary['obs_id'][0] or dir_name],
         'path': [parent_dir],
         'file_type': [''],
         'type': ['dir'],
@@ -264,8 +272,9 @@ def process_dir(
             if count[0] % min_num == 0:
                 progress_bar(count[0], total[0])
 
-    for key, value in summary.items():
-        data[key] = value * len(data['name'])
+    for key, value in data.items():
+        if len(value) != len(data['name']):
+            value *= len(data['name'])
     return data
 
 
@@ -328,8 +337,8 @@ def main(update: bool = False, batch: int = int(1e5), limit: int = -1) -> None:
         results = list(executor.map(partial_func, root_files))
 
     progress_bar(count[0], total[0], text=f'Time taken: {time() - ti:.2f} s')
-    ti = time()
     print('\nCombining results...')
+    ti = time()
     data = {}
 
     for result in results:

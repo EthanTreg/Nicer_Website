@@ -59,6 +59,16 @@ export function dropdowns() {
 }
 
 /**
+ * Read the currently selected data-quality filter, lowercased for use in
+ * form submissions.
+ *
+ * @returns {string} The selected quality value (e.g. 'good', 'all').
+ */
+export function getSelectedQuality() {
+  return $('#quality-select').val().toLowerCase();
+}
+
+/**
  * Converts a string to title case, where the first letter of each word is capitalized.
  * @param string String to convert to title case
  * @returns {string} String in title case

@@ -1,3 +1,5 @@
+import { fetchPartialObs } from "../service.js";
+
 /**
  * Generates a button for a suggested observation ID or source name that the
  * user can click to autocomplete.
@@ -16,22 +18,25 @@ export function addOption(value, $container) {
 }
 
 /**
- * Searches for observation IDs and  that match the search field.
+ * Searches for observation IDs and that match the search field.
  *
  * Creates buttons for each observation ID or source name that matches the
  * search field.
- * @param {String} request Partial or complete observation ID or source name
- * request
- * @param {JQuery<HTMLElement>} $container Dropdown container with search field
- * and container for options
+ *
+ * @param obsSearch {boolean} - Whether to search for observations or sources.
+ * @param partial {string} - Partial value of the search field
+ * @param $container {JQuery<HTMLElement>} - Dropdown container with search field and
+ * .dropdown-content container for options
  */
-export function fetchOptions(request, $container) {
-  fetch(`/plots/fetch_observations?${request}`)
-    .then((response) => response.json())
-    .then((data) => {
-      if (!data) return;
-      // Generates buttons for each observation ID that matches the search field
-      $container.find('.dropdown-content').html('');
-      data.suggestions.forEach((value) => addOption(value, $container));
-    });
+export function loadPartialObs(
+    obsSearch,
+    partial,
+    $container) {
+  fetchPartialObs(obsSearch, partial).then((data) => {
+    $container.find('.dropdown-content').html('');
+
+    if (data.error || !data.suggestions) return;
+
+    data.suggestions.forEach((value) => addOption(value, $container));
+  });
 }

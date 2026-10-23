@@ -10,15 +10,15 @@ export async function downloadData(
   // Start status tracking for download
   const operationId = 'download-' + Date.now();
   let downloadDescription = 'Preparing download';
-  
+
   if (dataType === 'gti' && gtiNumbers && gtiNumbers.length > 0) {
     downloadDescription = 'Downloading GTI ' + gtiNumbers.join(', ') + ' data for observation ' + obsId;
   } else {
     downloadDescription = 'Downloading ' + dataType + ' data for observation ' + obsId;
   }
-  
+
   startOperation(operationId, downloadDescription + '...');
-  
+
   try {
     console.log('Download called with:', {
       dataType,
@@ -26,11 +26,11 @@ export async function downloadData(
       filePath,
       gtiNumbers,
       quality
-    }); 
+    });
 
     const params = new URLSearchParams({
       type: dataType,
-      obs_id: obsId,
+      obsId: obsId,
       quality: quality
     });
     if (filePath) {
@@ -68,7 +68,7 @@ export async function downloadData(
     a.click();
     window.URL.revokeObjectURL(url);
     a.remove();
-    
+
     completeOperation(operationId, 'Successfully downloaded ' + filename);
   } catch (error) {
     console.error('Download failed:', error);

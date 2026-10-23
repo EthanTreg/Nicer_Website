@@ -22,15 +22,15 @@ import {
  * Adds a CSS class and a small badge so the user knows why a GTI is missing
  * from the plot.
  *
- * @param {string} obsID           Observation ID
+ * @param {string} obsId           Observation ID
  * @param {number[]} failedGTIs    GTI numbers that failed screening
  */
-export function flagScreenedGTIs(obsID, failedGTIs) {
+export function flagScreenedGTIs(obsId, failedGTIs) {
   if (!failedGTIs || failedGTIs.length === 0) return;
 
-  const $table = $(`.gti-table[data-obs-id="${obsID}"]`);
+  const $table = $(`.gti-table[data-obs-id="${obsId}"]`);
   if ($table.length === 0) {
-    console.log(`[Screening] No GTI table found for obs ${obsID} — skipping flagging`);
+    console.log(`[Screening] No GTI table found for obs ${obsId} — skipping flagging`);
     return;
   }
 
@@ -55,7 +55,7 @@ export function flagScreenedGTIs(obsID, failedGTIs) {
       }
       // Uncheck the checkbox so the user sees it is deselected
       $row.find('.gti-checkbox').prop('checked', false);
-      console.log(`[Screening] Flagged GTI${gtiNum} as failed in table for obs ${obsID}`);
+      console.log(`[Screening] Flagged GTI${gtiNum} as failed in table for obs ${obsId}`);
     }
   });
 }
@@ -164,12 +164,12 @@ function extractPlotlyData(htmlContent) {
   });
 }
 
-async function handleMultiGTIHIDPlot(obsID, gtiList, $form, plotType) {
+async function handleMultiGTIHIDPlot(obsId, gtiList, $form, plotType) {
   console.log(
-    `[DEBUG gtiPlots.js] handleMultiGTIHIDPlot called. ObsID: ${obsID}, GTIs:`,
+    `[DEBUG gtiPlots.js] handleMultiGTIHIDPlot called. ObsID: ${obsId}, GTIs:`,
     gtiList,
   );
-  const operationId = 'gti-change-' + plotType + '-' + obsID;
+  const operationId = 'gti-change-' + plotType + '-' + obsId;
   startOperation(
     operationId,
     `Updating HID with ${gtiList.length} colored GTIs...`,
@@ -189,11 +189,11 @@ async function handleMultiGTIHIDPlot(obsID, gtiList, $form, plotType) {
       formData.set('binning', formData.get('min_value'));
     }
 
-    formData.set('gti-search', gti);
+    formData.set('gti-query', gti);
     formData.set('plot_type', plotType);
     return $.ajax({
       type: 'POST',
-      url: PLOT_GTI_URL,
+      url: FETCH_PLOT_URL,
       data: formData,
       processData: false,
       contentType: false,
@@ -294,11 +294,11 @@ async function handleMultiGTIHIDPlot(obsID, gtiList, $form, plotType) {
     // Find container
     let plotContainer = null;
     const selectors = [
-      `#hardness-intensity-diagram-${obsID}`,
-      `#time-${obsID}`,
-      `#hardness-intensity-diagram-${obsID} .js-plotly-plot`,
-      `#time-${obsID} .js-plotly-plot`,
-      `#hardness-intensity-diagram-${obsID} .plot-container`,
+      `#hardness-intensity-diagram-${obsId}`,
+      `#time-${obsId}`,
+      `#hardness-intensity-diagram-${obsId} .js-plotly-plot`,
+      `#time-${obsId} .js-plotly-plot`,
+      `#hardness-intensity-diagram-${obsId} .plot-container`,
       `#time-section .plotly-graph-div`,
       `#hardness-intensity-diagram-section .plotly-graph-div`,
     ];
@@ -359,7 +359,7 @@ async function handleMultiGTIHIDPlot(obsID, gtiList, $form, plotType) {
       // Fix IDs if legacy
       const wrapper = target.closest('[id^="time-"]');
       if (wrapper.length) {
-        wrapper.attr('id', `hardness-intensity-diagram-${obsID}`);
+        wrapper.attr('id', `hardness-intensity-diagram-${obsId}`);
         wrapper
           .closest('.plot-type-section')
           .attr('id', 'hardness-intensity-diagram-section')
@@ -392,10 +392,10 @@ async function handleMultiGTIHIDPlot(obsID, gtiList, $form, plotType) {
 
 /**
  * Shows a popup for selecting which plot types to generate for selected GTIs
- * @param {string} obsID The observation ID
+ * @param {string} obsId The observation ID
  * @param {Array} selectedGTIs Array of selected GTI numbers
  */
-function showGTIPlotSelectionPopup(obsID, selectedGTIs) {
+function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
   // Add CSS styles if they don't exist
   if (!document.getElementById('popup-styles')) {
     const styles = `
@@ -670,14 +670,14 @@ function showGTIPlotSelectionPopup(obsID, selectedGTIs) {
   $form.append(
     $('<input>', {
       type: 'hidden',
-      name: 'obs_id',
-      value: obsID,
+      name: 'obs-id',
+      value: obsId,
     }),
   );
   $form.append(
     $('<input>', {
       type: 'hidden',
-      name: 'gti-search',
+      name: 'gti-query',
       value: selectedGTIs.join(','),
     }),
   );
@@ -825,8 +825,8 @@ function showGTIPlotSelectionPopup(obsID, selectedGTIs) {
     const updatePlot = (plotType, operationId) => {
       let formData = new FormData();
       formData.append('plot_type', plotType);
-      formData.append('obs_id', obsID);
-      formData.append('gti-search', selectedGTIs.join(','));
+      formData.append('obsId', obsId);
+      formData.append('gti-query', selectedGTIs.join(','));
       formData.append(
         'csrfmiddlewaretoken',
         $("input[name='csrfmiddlewaretoken']").val(),
@@ -843,7 +843,7 @@ function showGTIPlotSelectionPopup(obsID, selectedGTIs) {
 
       return $.ajax({
         type: 'POST',
-        url: PLOT_GTI_URL,
+        url: FETCH_PLOT_URL,
         data: formData,
         processData: false,
         contentType: false,
@@ -867,7 +867,7 @@ function showGTIPlotSelectionPopup(obsID, selectedGTIs) {
           }
 
           if (response.plotDivs && response.plotDivs.length > 0) {
-            const plotID = creatPlot(obsID, response.plotDivs[0], {
+            const plotID = creatPlot(obsId, response.plotDivs[0], {
               defaultBinning: response.defaultBinning || 1,
             });
 
@@ -888,7 +888,7 @@ function showGTIPlotSelectionPopup(obsID, selectedGTIs) {
                 console.log(`[Screening] ${summary.failed_gtis} GTIs failed screening: ${summary.failed_gti_numbers.join(', ')}`);
               }
               // Flag failed GTIs in the observation info table
-              flagScreenedGTIs(obsID, summary.failed_gti_numbers);
+              flagScreenedGTIs(obsId, summary.failed_gti_numbers);
             }
 
             completeOperation(
@@ -932,16 +932,16 @@ export function fetchGTIPlot(event) {
   event.preventDefault();
   const $form = $(event.target);
   const plotType = $form.find('input[name="plot_type"]').val();
-  const obsID = $form.find('input[name="obs_id"]').val();
-  const gtiSearch = $form.find('input[name="gti-search"]').val();
+  const obsId = $form.find('input[name="obs-id"]').val();
+  const gtiSearch = $form.find('input[name="gti-query"]').val();
   const minValue = $form.find('input[name="min_value"]').val();
 
   console.log(
-    `[DEBUG gtiPlots.js fetchGTIPlot] Form submitted. Plot Type: ${plotType}, Obs ID: ${obsID}, GTI Search: ${gtiSearch}, Min Value: ${minValue}`,
+    `[DEBUG gtiPlots.js fetchGTIPlot] Form submitted. Plot Type: ${plotType}, Obs ID: ${obsId}, GTI Search: ${gtiSearch}, Min Value: ${minValue}`,
   );
 
   // Get the observation ID again, in case it was modified or needs to be reconfirmed
-  const currentObsID = $form.find('input[name="obs_id"]').val();
+  const currentObsID = $form.find('input[name="obs-id"]').val();
 
   // Identify plot container early to help with GTI extraction
   // First try finding container relative to the form (most reliable)
@@ -1026,9 +1026,9 @@ export function fetchGTIPlot(event) {
       }
     }
 
-    // Update the hidden gti-search field if we found GTIs
+    // Update the hidden gti-query field if we found GTIs
     if (selectedGTIs.length > 0) {
-      $form.find('input[name="gti-search"]').val(selectedGTIs.join(','));
+      $form.find('input[name="gti-query"]').val(selectedGTIs.join(','));
     }
   }
 
@@ -1135,7 +1135,7 @@ export function fetchGTIPlot(event) {
 
     return $.ajax({
       type: 'POST',
-      url: PLOT_GTI_URL,
+      url: FETCH_PLOT_URL,
       data: formData,
       success: function (data) {
         console.log(
@@ -1263,7 +1263,7 @@ export function fetchGTIPlot(event) {
           console.log(`[DEBUG gtiPlots.js updatePlot] No plotDivs in response`);
         }
 
-        creatPlot(obsID, data.plotDivs[0], {
+        creatPlot(obsId, data.plotDivs[0], {
           defaultBinning: data.defaultBinning || 1,
         })
 
@@ -1385,7 +1385,7 @@ export function fetchGTIPlot(event) {
 export function combineAndPlotGTIs(event) {
   // Create form data with the correct parameters
   const TYPE = $(event.target).children('input[name="plot_type"]').val();
-  let obsIDs = [];
+  let obsIds = [];
   let serializedData = $(event.target).serialize();
 
   event.preventDefault();
@@ -1393,7 +1393,7 @@ export function combineAndPlotGTIs(event) {
   $(`#${TYPE}-section`)
     .children('div')
     .each(function () {
-      obsIDs.push(this.id.replace(`${TYPE}-`, ''));
+      obsIds.push(this.id.replace(`${TYPE}-`, ''));
     });
 
   // Adds information and security token to the request
@@ -1401,19 +1401,19 @@ export function combineAndPlotGTIs(event) {
     "input[name='csrfmiddlewaretoken']",
   ).val()}`;
   serializedData += `&quality=${$('#quality-select').val().toLowerCase()}`;
-  serializedData += '&combined_obs_ids=' + obsIDs.join(',');
+  serializedData += '&combined_obs_ids=' + obsIds.join(',');
 
   // Start status tracking for combining GTIs
   const operationId = 'combine-gtis-' + Date.now();
   startOperation(
     operationId,
-    'Combining GTIs from ' + obsIDs.size + ' observations...',
+    'Combining GTIs from ' + obsIds.size + ' observations...',
   );
 
   // Make the AJAX request
   $.ajax({
     type: 'POST',
-    url: PLOT_GTI_URL,
+    url: FETCH_PLOT_URL,
     data: serializedData,
     success: function (data) {
       if (data.error) {
@@ -1423,11 +1423,11 @@ export function combineAndPlotGTIs(event) {
         return;
       }
 
-      obsIDs.forEach((obsID) => {
-        $(`#${TYPE}-${obsID}`).remove();
+      obsIds.forEach((obsId) => {
+        $(`#${TYPE}-${obsId}`).remove();
       })
 
-      const PLOT_ID = creatPlot(obsIDs.join('-'), data.plotDivs[0], {
+      const PLOT_ID = creatPlot(obsIds.join('-'), data.plotDivs[0], {
         defaultBinning: data.defaultBinning || 1,
       });
       const $PLOT_SECTION = $(`#${PLOT_ID}`).closest('.plot-type-section');

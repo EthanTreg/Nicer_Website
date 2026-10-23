@@ -1,17 +1,17 @@
 """
-URLs for the plots app to call functions in views
+URLs for the plots app to call functions in views.
 """
 from django.urls import path
 
-from . import views
+from nicer_website.apps.plots import views, download_utils
 
 
 app_name = 'plots'  # pylint: disable=invalid-name
 urlpatterns = [
-    path('interactive_plot/', views.interactive_plot, name='plots'),
-    path('fetch_observations', views.fetch_observations, name='fetch_observations'),
-    path('plot_data', views.plot_data, name='plot_data'),
-    path('plot_gti', views.plot_gti, name='plot_gti'),
-    path('fetch_sources', views.fetch_sources, name='fetch_sources'),
-    path('download', views.download_data, name='download_data'),
+    path('', views.plots, name='plots'),
+    path('fetch_obs_data', views.fetch_obs_data, name='fetch_obs_data'),
+    path('download', download_utils.download_data, name='download_data'),
+    path('fetch_plot_data', views.fetch_plot_data, name='fetch_plot_data'),
+    path('fetch_partial_obs', views.fetch_partial_obs, name='fetch_partial_obs'),
+    # path('fetch_partial_obs/<int:count>', views.fetch_partial_obs, name='fetch_partial_obs'),
 ]

@@ -48,8 +48,8 @@ function addItem(item) {
     $('#contents').append(
       $(
         `<div class="column">
-        <h2>${item.type == 'dir' ? 'Directories' : 'Files'}</h2>
-        <ul id="${item.type}s"></ul>
+          <h2>${item.type == 'dir' ? 'Directories' : 'Files'}</h2>
+          <ul id="${item.type}s"></ul>
         </div>`,
       ),
     );

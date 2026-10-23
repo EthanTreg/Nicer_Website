@@ -16,16 +16,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
-from . import views
-
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.index, name='index'),
-    path('about/', views.about, name='about'),
-    path('mission-details/', views.mission_details, name='mission_details'),
-    path('science-details/', views.science_details, name='science_details'),
-    path('download_exported_spectra/<str:file_pattern>/', views.download_exported_spectra, name='download_exported_spectra'),
-    path('download_all_exported_spectra/', views.download_all_exported_spectra, name='download_all_exported_spectra'),
-    path('browser/', include('nicer_website.apps.file_mgr.urls')),
+    path('', include('nicer_website.pages.urls')),
     path('plots/', include('nicer_website.apps.plots.urls')),
+    path('browser/', include('nicer_website.apps.file_mgr.urls')),
+    # path('download_exported_spectra/<str:file_pattern>/', views.download_exported_spectra, name='download_exported_spectra'),
+    # path('download_all_exported_spectra/', views.download_all_exported_spectra, name='download_all_exported_spectra'),
 ]

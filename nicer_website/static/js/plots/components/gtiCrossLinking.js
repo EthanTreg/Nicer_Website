@@ -28,12 +28,12 @@ export function initGTICrossLinking() {
       return;
     }
 
-    // Extract obs_id from plot ID
+    // Extract obs ID from plot ID
     const obsId = hidPlot.id.match(/hardness-intensity-diagram-(\d+)/)?.[1];
 
     if (!obsId) {
       console.log(
-        '[GTI Cross-Linking] Could not extract obs_id from',
+        '[GTI Cross-Linking] Could not extract obs ID from',
         hidPlot.id,
       );
       return;

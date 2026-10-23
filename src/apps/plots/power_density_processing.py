@@ -259,30 +259,3 @@ def get_pds_data_and_plot(
         },
         gti_labels=gti_labels,
     )
-
-
-# You might want to keep this function for compatibility or future use
-def power_density_plot(
-        min_value: int,
-        data_paths: List[Tuple[str, str]],
-        gti_numbers: List[int]) -> str:
-    """
-    Processes and plots PDS data for multiple files.
-    This function is kept for compatibility but now uses get_pds_data_and_plot internally.
-
-    Parameters
-    ----------
-    min_value : int
-        Minimum value for each bin (for adaptive binning).
-    data_paths : List[Tuple[str, str]]
-        List of tuples containing paths to PDS and RSP files.
-    gti_numbers : List[int]
-        List of GTI numbers.
-
-    Returns
-    -------
-    str
-        Plotly figure as HTML string.
-    """
-    pds_paths = [pds_path for pds_path, _ in data_paths]
-    return get_pds_data_and_plot(min_value, 0, pds_paths, gti_numbers)  # obs_id=0 as placeholder

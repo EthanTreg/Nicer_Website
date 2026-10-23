@@ -7,7 +7,7 @@
       </div>
 
       <ul class="nav-menu">
-        {% url 'index' as index_url %}
+        {% url 'pages:index' as index_url %}
         <li>
           <a href="{{ index_url }}" class="nav-link {% if request.path == index_url %}active{% endif %}">
             <i class="fas fa-home"></i>
@@ -15,7 +15,7 @@
           </a>
         </li>
 
-        {% url 'file_mgr:directory' '/' as file_mgr_url %}
+        {% url 'file_mgr:file_mgr' as file_mgr_url %}
         <li>
           <a href="{{ file_mgr_url }}" class="nav-link {% if request.path == file_mgr_url %}active{% endif %}">
             <i class="fas fa-folder"></i>
@@ -31,7 +31,7 @@
           </a>
         </li>
 
-        {% url 'about' as about_url %}
+        {% url 'pages:about' as about_url %}
         <li>
           <a href="{{ about_url }}" class="nav-link {% if request.path == about_url %}active{% endif %}">
             <i class="fas fa-info-circle"></i>

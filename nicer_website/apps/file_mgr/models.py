@@ -13,24 +13,26 @@ class Item(models.Model):
     root = '/'
     item_type = [(dir, 'Dir'), (file, 'File')]
 
-    obs_id = models.BigIntegerField(null=True)
     gti = models.IntegerField(null=True)
+    obs_id = models.BigIntegerField(null=True)
 
-    tstart_tt = models.FloatField(null=True)
-    tstop_tt = models.FloatField(null=True)
     ra = models.FloatField(null=True)
     dec = models.FloatField(null=True)
+    tstop_tt = models.FloatField(null=True)
+    tstart_tt = models.FloatField(null=True)
     ndets_used = models.FloatField(null=True)
     ushoot_net_rate = models.FloatField(null=True)
     oshoot_net_rate = models.FloatField(null=True)
     goodx_0p5_12_rate = models.FloatField(null=True)
+    # Exposure time
+    # Cor sax
 
     name = models.CharField(max_length=64)
     quality = models.CharField(max_length=8, blank=True)
+    source = models.CharField(max_length=100, blank=True)
     path = models.CharField(max_length=100, default=root)
     file_type = models.CharField(max_length=16, blank=True)
     type = models.CharField(max_length=4, choices=item_type, default=dir)
-    source = models.CharField(max_length=100, blank=True)
 
 
     class Meta:

@@ -3,8 +3,7 @@
 {% endblock %} {% block title %}Directory{% endblock %} {% block content %}
 <h1>{{ file.path }}{{ file.name }}</h1>
 
-{% url 'file_mgr:directory' parent_path as parent_url %}
-<a href="{{ parent_url }}"> Parent Directory </a>
+<a href="{% url 'file_mgr:directory' parent_path %}"> Parent Directory </a>
 
 <div>
   {% with file.path|add:file.name as file_path %}

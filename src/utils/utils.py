@@ -1,10 +1,63 @@
 """
 Misc functions used elsewhere
 """
+import re
 from typing import Any
 
 import numpy as np
 from numpy import ndarray
+
+
+def camel_to_snake(name: str) -> str:
+    """
+    Converts camel case to snake case.
+
+    Parameters
+    ----------
+    name : str
+        Camel case string
+
+    Returns
+    -------
+    str
+        Snake case string
+    """
+    string: str = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
+    return re.sub('([a-z0-9])([A-Z])', r'\1_\2', string).lower()
+
+
+def dict_to_snake(dict_: dict[str, Any]) -> dict[str, Any]:
+    """
+    Converts dictionary keys from camel case to snake case.
+
+    Parameters
+    ----------
+    dict_ : dict
+        Dictionary with camel case keys
+
+    Returns
+    -------
+    dict
+        Dictionary with snake case keys
+    """
+    return {camel_to_snake(k): v for k, v in dict_.items()}
+
+
+def dict_to_camel(dict_: dict[str, Any]) -> dict[str, Any]:
+    """
+    Converts dictionary keys from snake case to camel case.
+
+    Parameters
+    ----------
+    dict_ : dict
+        Dictionary with snake case keys
+
+    Returns
+    -------
+    dict
+        Dictionary with camel case keys
+    """
+    return {snake_to_camel(k): v for k, v in dict_.items()}
 
 
 def progress_bar(i: int, total: int, text: str = '', **kwargs: Any) -> None:
@@ -36,6 +89,112 @@ def progress_bar(i: int, total: int, text: str = '', **kwargs: Any) -> None:
 
     if i == total:
         print()
+
+
+def snake_to_camel(name: str) -> str:
+    """
+    Converts snake case to camel case.
+
+    Parameters
+    ----------
+    name : str
+        Snake case string
+
+    Returns
+    -------
+    str
+        Camel case string
+    """
+    components: list[str] = name.split('_')
+    return components[0] + ''.join(x.title() for x in components[1:])
+
+
+def recursive_kebab_to_snake(data: Any) -> Any:
+    """
+    Recursively converts dictionary keys from kebab case to snake case.
+
+    Parameters
+    ----------
+    data : Any
+        Data to convert
+
+    Returns
+    -------
+    Any
+        Data converted to snake case
+    """
+    if isinstance(data, dict):
+        return {k.replace('-', '_'): recursive_kebab_to_snake(v) for k, v in data.items()}
+    elif isinstance(data, list):
+        return [recursive_kebab_to_snake(item) for item in data]
+    else:
+        return data
+
+
+def recursive_snake_to_upper(data: Any) -> Any:
+    """
+    Recursively converts dictionary keys from snake case to upper case.
+
+    Parameters
+    ----------
+    data : Any
+        Data to convert
+
+    Returns
+    -------
+    Any
+        Data converted to upper case
+    """
+    if isinstance(data, dict):
+        return {k.upper(): recursive_snake_to_upper(v) for k, v in data.items()}
+    elif isinstance(data, list):
+        return [recursive_snake_to_upper(item) for item in data]
+    else:
+        return data
+
+
+def recursive_camel_to_snake(data: Any) -> Any:
+    """
+    Recursively converts dictionary keys from camel case to snake case.
+
+    Parameters
+    ----------
+    data : Any
+        Data to convert
+
+    Returns
+    -------
+    Any
+        Data converted to snake case
+    """
+    if isinstance(data, dict):
+        return {camel_to_snake(k): recursive_camel_to_snake(v) for k, v in data.items()}
+    elif isinstance(data, list):
+        return [recursive_camel_to_snake(item) for item in data]
+    else:
+        return data
+
+
+def recursive_snake_to_camel(data: Any) -> Any:
+    """
+    Recursively converts dictionary keys from snake case to camel case.
+
+    Parameters
+    ----------
+    data : Any
+        Data to convert
+
+    Returns
+    -------
+    Any
+        Data converted to camel case
+    """
+    if isinstance(data, dict):
+        return {snake_to_camel(k): recursive_snake_to_camel(v) for k, v in data.items()}
+    elif isinstance(data, list):
+        return [recursive_snake_to_camel(item) for item in data]
+    else:
+        return data
 
 
 def min_bin(

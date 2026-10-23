@@ -14,20 +14,20 @@ import { setGTICrossLinking, clearGTIHighlighting } from './gtiCrossLinking.js';
  * for the user to select which GTIs to plot.
  * @param {number} maxGTI Maximum GTI number for the plot type
  * and observation ID
- * @param {number} obsID Observation ID for the plot
+ * @param {number} obsId Observation ID for the plot
  * @param {String} plotType Which plot is the GTI selection field being added to
  * @param {number} defaultBinning Default binning value (1% of max counts)
  * @returns {JQuery<HTMLFormElement>} HTML form element containing
  * the GTI selection field and submit button
  */
-export function GTISelection(maxGTI, obsID, plotType, defaultBinning = 1) {
+export function GTISelection(maxGTI, obsId, plotType, defaultBinning = 1) {
   // Constants
   console.log(
-    `[DEBUG gtiComponents.js] GTISelection called. plotType: ${plotType}, obsID: ${obsID}, defaultBinning: ${defaultBinning}`,
+    `[DEBUG gtiComponents.js] GTISelection called. plotType: ${plotType}, obsId: ${obsId}, defaultBinning: ${defaultBinning}`,
   );
 
   const $FORM = $('<form>', { class: 'fetch-gti' });
-  let cleanPlotType = plotType.replace(`-${obsID}`, '');
+  let cleanPlotType = plotType.replace(`-${obsId}`, '');
 
   // Calculate slider max as 10x the default binning or 200, whichever is larger
   let sliderMax = Math.max(200, defaultBinning * 10);
@@ -83,12 +83,12 @@ export function GTISelection(maxGTI, obsID, plotType, defaultBinning = 1) {
     value: cleanPlotType,
   });
   const $OBS_ID = $('<input>', {
-    name: 'obs_id',
+    name: 'obs-id',
     type: 'hidden',
-    value: obsID,
+    value: obsId,
   });
   const $SEARCH = $('<input>', {
-    name: 'gti-search',
+    name: 'gti-query',
     type: 'text',
     placeholder: `GTI numbers (,) and/or range (-) between 0 and ${Math.max(0, maxGTI - 1)}`,
   });
@@ -212,11 +212,11 @@ export function GTISelection(maxGTI, obsID, plotType, defaultBinning = 1) {
     // Debounce the form submission
     sliderTimeout = setTimeout(() => {
       // Complete any existing binning operations for this plot type before creating a new one
-      const binningPattern = 'gti-change-' + cleanPlotType + '-' + obsID;
+      const binningPattern = 'gti-change-' + cleanPlotType + '-' + obsId;
       completeOperationsByPattern(binningPattern);
 
       // Start a new operation
-      currentBinningOperationId = 'gti-change-' + cleanPlotType + '-' + obsID;
+      currentBinningOperationId = 'gti-change-' + cleanPlotType + '-' + obsId;
       startOperation(
         currentBinningOperationId,
         'Updating ' + cleanPlotType.replace(/_/g, ' ') + ' plot...',
@@ -247,7 +247,7 @@ export function GTISelection(maxGTI, obsID, plotType, defaultBinning = 1) {
     if (!targetType) return;
 
     // Construct target container ID
-    const targetId = `#${targetType}-${obsID}`;
+    const targetId = `#${targetType}-${obsId}`;
     let $targetContainer = $(targetId);
 
     // Fallback for HID if using legacy 'time' ID
@@ -255,7 +255,7 @@ export function GTISelection(maxGTI, obsID, plotType, defaultBinning = 1) {
       $targetContainer.length === 0 &&
       targetType === 'hardness-intensity-diagram'
     ) {
-      $targetContainer = $(`#time-${obsID}`);
+      $targetContainer = $(`#time-${obsId}`);
     }
 
     if ($targetContainer.length) {
@@ -359,11 +359,11 @@ export function GTISelection(maxGTI, obsID, plotType, defaultBinning = 1) {
     // Debounce the form submission
     gtiTimeout = setTimeout(() => {
       // Complete any existing GTI operations for this plot type before creating a new one
-      const gtiPattern = 'gti-change-' + cleanPlotType + '-' + obsID;
+      const gtiPattern = 'gti-change-' + cleanPlotType + '-' + obsId;
       completeOperationsByPattern(gtiPattern);
 
       // Start a new operation
-      currentGtiOperationId = 'gti-change-' + cleanPlotType + '-' + obsID;
+      currentGtiOperationId = 'gti-change-' + cleanPlotType + '-' + obsId;
       const gtiText = lastGtiValue ? 'GTI ' + lastGtiValue : 'selected GTIs';
       startOperation(
         currentGtiOperationId,

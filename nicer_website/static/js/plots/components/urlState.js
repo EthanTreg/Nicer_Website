@@ -2,14 +2,27 @@ export const plotState = {
     requests: []
 };
 
-function base64UrlEncode(str) {
+/**
+ * Encode a string as a URL-safe base64 string.
+ *
+ * @param {string} str - The string to encode.
+ * @returns {string} The base64url-encoded string.
+ */
+export function base64UrlEncode(str) {
     return btoa(str).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 }
 
-function base64UrlDecode(str) {
-    str = str.replace(/-/g, '+').replace(/_/g, '/');
-    while (str.length % 4) str += '=';
-    return atob(str);
+/**
+ * Decode a URL-safe base64 string.
+ *
+ * @param {string} value - Base64url-encoded string (may lack padding).
+ * @returns {string} The decoded string.
+ * @throws {DOMException} If the value isn't valid base64.
+ */
+export function decodeBase64Url(value) {
+    let normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+    while (normalized.length % 4) normalized += '=';
+    return atob(normalized);
 }
 
 export function updateUrlWithState() {
@@ -19,13 +32,13 @@ export function updateUrlWithState() {
         const encoded = base64UrlEncode(req.query);
         params.set('req' + i, req.type + '|b64:' + encoded);
     });
-    
-    // Also include the search type and main obs_id so the text boxes stay populated
+
+    // Also include the search type and main obs ID so the text boxes stay populated
     const mainObs = document.getElementById('observation-search')?.value;
     const searchType = document.getElementById('search-type')?.value;
-    if (mainObs) params.set('obs_id', mainObs);
+    if (mainObs) params.set('obsId', mainObs);
     if (searchType) params.set('obs_search', searchType);
-    
+
     const newUrl = window.location.pathname + '?' + params.toString();
     window.history.replaceState(null, '', newUrl);
 }
@@ -33,7 +46,7 @@ export function updateUrlWithState() {
 export function addPlotRequest(type, queryString) {
     // clean csrf from query string
     queryString = queryString.replace(/&?csrfmiddlewaretoken=[^&]*/g, '').replace(/^&/, '');
-    
+
     // check if it's already there to prevent duplicates
     const exists = plotState.requests.find(r => r.type === type && r.query === queryString);
     if (!exists) {
@@ -51,14 +64,14 @@ export function removePlotRequestByObsId(obsId) {
     const startLen = plotState.requests.length;
     plotState.requests = plotState.requests.filter(req => {
         const params = new URLSearchParams(req.query);
-        const reqObsIds = params.getAll('obs_id');
+        const reqObsIds = params.getAll('obsId');
         const reqCombinedIds = params.getAll('combined_obs_ids');
-        
+
         if (reqObsIds.includes(String(obsId))) return false;
-        
+
         // Also check if it's in a combined list
         if (reqCombinedIds.some(c => c.split(' ').includes(String(obsId)))) return false;
-        
+
         return true;
     });
     if (plotState.requests.length !== startLen) {
@@ -68,11 +81,11 @@ export function removePlotRequestByObsId(obsId) {
 
 export function removePlotRequestByGti(obsId, gtiSearch) {
     if(!gtiSearch) return removePlotRequestByObsId(obsId);
-    
+
     const startLen = plotState.requests.length;
     plotState.requests = plotState.requests.filter(req => {
         const params = new URLSearchParams(req.query);
-        if (params.get('obs_id') === String(obsId) && params.get('gti-search') === String(gtiSearch)) {
+        if (params.get('obsId') === String(obsId) && params.get('gti-query') === String(gtiSearch)) {
             return false;
         }
         return true;

@@ -36,9 +36,8 @@ with open(os.path.join(BASE_DIR, 'db_user.json'), mode='r', encoding='utf8') as 
 with open(os.path.join(BASE_DIR, 'config.json'), mode='r', encoding='utf8') as file:
     CONFIG = json.load(file)
 
-_config_data_dir = CONFIG.get('data_dir', '../testset/')
-DATA_DIR = str((BASE_DIR / _config_data_dir).resolve()) \
-    if not os.path.isabs(_config_data_dir) else _config_data_dir
+DATA_DIR = CONFIG.get('data_dir', '../testset/')
+DATA_DIR = str((BASE_DIR / DATA_DIR).resolve())
 
 ALLOWED_HOSTS = ['127.0.0.1', '0.0.0.0']
 
@@ -137,7 +136,7 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'nicer_website/static'),
-    ('nicer_data', CONFIG['data_dir']),
+    ('nicer_data', DATA_DIR),
 ]
 
 # Default primary key field type

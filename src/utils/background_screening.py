@@ -11,6 +11,7 @@ import glob
 
 import numpy as np
 from numpy import ndarray
+from astropy.io import fits
 
 logger = logging.getLogger(__name__)
 
@@ -104,8 +105,7 @@ def check_background_domination(
         spectrum_path: str,
         energy_low: float = DEFAULT_ENERGY_RANGE_LOW,
         energy_high: float = DEFAULT_ENERGY_RANGE_HIGH,
-        min_bad_channels: int = DEFAULT_MIN_BAD_CHANNELS
-) -> tuple[bool, dict]:
+        min_bad_channels: int = DEFAULT_MIN_BAD_CHANNELS) -> tuple[bool, dict]:
     """
     Check if a GTI is background-dominated in the specified energy range.
 
@@ -129,8 +129,6 @@ def check_background_domination(
         - passes_screening: True if GTI passes (is NOT background-dominated)
         - info: Dictionary with screening details
     """
-    from astropy.io import fits
-
     info = {
         'spectrum_path': spectrum_path,
         'energy_range': (energy_low, energy_high),
@@ -151,7 +149,6 @@ def check_background_domination(
             return True, info
 
         # Load spectrum file
-        logger.info(f"[Screening] Loading spectrum: {spectrum_path}")
         with fits.open(spectrum_path) as hdul:
             # Try to find the spectrum extension
             spectrum_ext = None
@@ -206,7 +203,6 @@ def check_background_domination(
 
         info['bg_file_found'] = True
         info['bg_path'] = bg_path
-        logger.info(f"[Screening] Found background file: {bg_path}")
 
         # Load background file
         with fits.open(bg_path) as hdul:
@@ -277,11 +273,6 @@ def check_background_domination(
         info['bad_channel_count'] = int(bad_channel_count)
         info['bg_dominated_fraction'] = float(bad_channel_count / n_channels_in_range)
 
-        # Log detailed info
-        logger.info(f"[Screening] {os.path.basename(spectrum_path)}: "
-                   f"{bad_channel_count}/{n_channels_in_range} channels background-dominated "
-                   f"in {energy_low}-{energy_high} keV range")
-
         if bad_channel_count >= min_bad_channels:
             info['passes'] = False
             info['reason'] = f"Background dominates in {bad_channel_count} channels (threshold: {min_bad_channels})"
@@ -290,7 +281,6 @@ def check_background_domination(
 
         info['passes'] = True
         info['reason'] = f"Passed: only {bad_channel_count} bad channels (threshold: {min_bad_channels})"
-        logger.info(f"[Screening] GTI PASSES: {info['reason']}")
         return True, info
 
     except Exception as e:
@@ -330,16 +320,11 @@ def screen_gti_files(
         - passed_gtis: List of GTI numbers that passed
         - screening_results: List of screening info dicts for all files
     """
-    logger.info(f"[Screening] Starting background screening for {len(file_paths)} GTI files")
-    logger.info(f"[Screening] Parameters: energy_range={energy_low}-{energy_high} keV, min_bad_channels={min_bad_channels}")
-
     passed_files = []
     passed_gtis = []
     screening_results = []
 
     for file_path, gti_num in zip(file_paths, gti_numbers):
-        logger.info(f"[Screening] Checking GTI {gti_num}: {os.path.basename(file_path)}")
-
         passes, info = check_background_domination(
             file_path,
             energy_low=energy_low,
@@ -354,11 +339,6 @@ def screen_gti_files(
             passed_gtis.append(gti_num)
 
     logger.info(f"[Screening] RESULT: {len(passed_files)}/{len(file_paths)} GTIs passed screening")
-
-    if len(passed_files) < len(file_paths):
-        failed_gtis = [r['gti_number'] for r in screening_results if not r['passes']]
-        logger.info(f"[Screening] Failed GTIs: {failed_gtis}")
-
     return passed_files, passed_gtis, screening_results
 
 

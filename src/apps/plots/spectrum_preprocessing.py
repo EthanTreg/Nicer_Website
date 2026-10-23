@@ -221,8 +221,8 @@ def spectrum_plot(
         plot_kwargs={'mode': 'markers', 'bg_dash': bg_dash},
         layout_kwargs={
             'title': f'Spectrum {obs_id}',
-            'xaxis_title': r'$\text{Energy}\ (keV)$',
-            'yaxis_title': r'$\text{Photons}\ (keV^{-1} s^{-1} det^{-1})$',
+            'xaxis_title': r'$\text{Energy}\ \left(\rm keV\right)$',
+            'yaxis_title': r'$\text{Photons}\ \left(\rm keV^{-1} s^{-1} det^{-1}\right)$',
             'xaxis_type':'log',
             'yaxis_type':'log',
             'showlegend' : True,

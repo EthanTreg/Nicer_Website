@@ -28,9 +28,11 @@ def dir_file_fetcher(start: int, end: int, path: str) -> tuple[QuerySet[Item], Q
     tuple[QuerySet[Item], QuerySet[Item]]
         Directories and files
     """
+    items: QuerySet[Item] = Item.objects.filter(path=path)
+    items = items.exclude(name=Item.root)
     return (
-        Item.objects.filter(path=path, type=Item.dir).order_by('name')[start:end],
-        Item.objects.filter(path=path, type=Item.file).order_by('name')[start:end],
+        items.filter(type=Item.dir).order_by('obs_id')[start:end],
+        items.filter(type=Item.file).order_by('file_type', 'name')[start:end],
     )
 
 
@@ -53,7 +55,10 @@ def directory(request: HttpRequest, path: str) -> HttpResponse:
     parent_path: str = os.path.dirname(path) or Item.root
     return render(
         request,
-        'file_mgr/directory.html', {'current_dir': path, 'parent_path': parent_path},
+        'file_mgr/directory.html', {
+            'current_dir': path,
+            'parent_path': parent_path,
+        },
     )
 
 
@@ -79,7 +84,31 @@ def file(request: HttpRequest, path: str) -> HttpResponse:
 
     return render(
         request,
-        'file_mgr/file.html', {'parent_path': parent_path, 'file': file_object},
+        'file_mgr/file.html', {
+            'parent_path': parent_path,
+            'file': file_object,
+        },
+    )
+
+
+def file_mgr(request: HttpRequest) -> HttpResponse:
+    """
+    File manager page to browse and download files.
+
+    Parameters
+    ----------
+    request : HttpRequest
+        Http request for the file manager page
+
+    Returns
+    -------
+    HttpResponse
+        Http response containing the file manager page
+    """
+    return render(
+        request,
+        'file_mgr/directory.html',
+        {'current_dir': Item.root, 'parent_path': Item.root},
     )
 
 

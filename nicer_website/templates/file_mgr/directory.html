@@ -10,12 +10,9 @@
 <script src="{% static 'js/file_mgr/file_mgr.js' %}" type="module"></script>
 
 {% endblock %} {% block content %}
-<div id="current-dir"></div>
-
-<div>
-  {% url 'file_mgr:directory' parent_path as parent_url %}
-  <a href="{{ parent_url }}"> Parent Directory </a>
-</div>
-
-<div id="contents" class="row"></div>
+	<div id="current-dir"></div>
+	<div>
+	  <a href="{% url 'file_mgr:directory' parent_path %}"> Parent Directory </a>
+	</div>
+	<div id="contents" class="row"></div>
 {% endblock %}
