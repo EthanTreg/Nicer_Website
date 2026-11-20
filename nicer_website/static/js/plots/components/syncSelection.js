@@ -27,55 +27,10 @@ const selectionState = {
 };
 
 /**
- * Add CSS styles for synchronized selection
- */
-function addSyncSelectionStyles() {
-  if (document.getElementById('sync-selection-styles')) return;
-
-  const styles = `
-    .sync-selection-active {
-      border: 2px solid rgba(65, 135, 245, 0.6);
-      position: relative;
-    }
-    
-    .sync-selection-active::before {
-      content: "Synchronized Selection Active";
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background-color: rgba(65, 135, 245, 0.8);
-      color: white;
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 12px;
-      z-index: 100;
-      pointer-events: none;
-    }
-    
-    .sync-selection-source {
-      border: 2px solid rgba(65, 245, 135, 0.6);
-    }
-    
-    .sync-selection-source::before {
-      content: "Selection Source";
-      background-color: rgba(65, 245, 135, 0.8);
-    }
-  `;
-
-  const styleElement = document.createElement('style');
-  styleElement.id = 'sync-selection-styles';
-  styleElement.textContent = styles;
-  document.head.appendChild(styleElement);
-}
-
-/**
  * Initialize synchronized selection for all plotly graphs
  * This should be called after plots are loaded
  */
 export function initSynchronizedSelection() {
-  // Add CSS styles for visual indicators
-  addSyncSelectionStyles();
-
   // Find all plotly graphs on the page
   const plotlyGraphs = document.querySelectorAll('.js-plotly-plot');
 
@@ -306,9 +261,9 @@ function getPlotTypeFromId(plotId) {
 function updateSelectionIndicators(sourceType) {
   // First, remove all existing indicators
   document
-    .querySelectorAll('.sync-selection-active, .sync-selection-source')
+    .querySelectorAll('.sync-selection')
     .forEach((el) => {
-      el.classList.remove('sync-selection-active', 'sync-selection-source');
+      el.classList.remove('sync-selection', 'sync-selection--source', 'sync-selection--target');
     });
 
   // If no active selection, exit early
@@ -326,11 +281,11 @@ function updateSelectionIndicators(sourceType) {
 
     // Add source indicator to the source graph
     if (plotType === sourceType) {
-      graphContainer.classList.add('sync-selection-source');
+      graphContainer.classList.add('sync-selection', 'sync-selection--source');
     }
     // Add active indicator to all other graphs
     else {
-      graphContainer.classList.add('sync-selection-active');
+      graphContainer.classList.add('sync-selection', 'sync-selection--target');
     }
   });
 }
@@ -636,9 +591,9 @@ function clearGTISelection() {
     selectionState.selectedGTI = null;
     selectionState.sourceType = null;
     document
-      .querySelectorAll('.sync-selection-active, .sync-selection-source')
+      .querySelectorAll('.sync-selection')
       .forEach((el) => {
-        el.classList.remove('sync-selection-active', 'sync-selection-source');
+        el.classList.remove('sync-selection', 'sync-selection--source', 'sync-selection--target');
       });
   } catch (error) {
     console.error('Error clearing GTI selection:', error);
@@ -680,9 +635,9 @@ function clearAllSelections() {
 
     // Remove all selection indicators
     document
-      .querySelectorAll('.sync-selection-active, .sync-selection-source')
+      .querySelectorAll('.sync-selection')
       .forEach((el) => {
-        el.classList.remove('sync-selection-active', 'sync-selection-source');
+        el.classList.remove('sync-selection', 'sync-selection--source', 'sync-selection--target');
       });
   } finally {
     // Reset flag

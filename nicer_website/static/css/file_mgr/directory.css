@@ -1,14 +1,16 @@
-.column {
+/* Two-column directory/file listing of the data browser (file_mgr.js). */
+
+.file-browser__column {
   float: left;
   width: 50%;
 }
 
-.row::after {
+.file-browser::after {
   clear: both;
 }
 
 @media screen and (max-width: 600px) {
-  .column {
+  .file-browser__column {
     width: 100%;
   }
 }

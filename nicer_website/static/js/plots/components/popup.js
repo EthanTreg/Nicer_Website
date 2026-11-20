@@ -81,7 +81,7 @@ function ensurePopupSkeleton() {
   }
 
   $overlay = $(`
-    <div id="${POPUP_ID}-overlay" class="checkbox-popup-overlay" style="display: none;">
+    <div id="${POPUP_ID}-overlay" class="checkbox-popup-overlay" hidden>
       <div class="checkbox-popup" role="dialog" aria-modal="true">
         <div class="checkbox-popup__header">
           <h3 class="checkbox-popup__title"></h3>
@@ -89,7 +89,7 @@ function ensurePopupSkeleton() {
         </div>
         <div class="checkbox-popup__list"></div>
         <div class="checkbox-popup__toggle-section"></div>
-        <p class="checkbox-popup__error" style="display: none;"></p>
+        <p class="checkbox-popup__error" hidden></p>
         <div class="checkbox-popup__footer">
           <button type="button" class="btn btn-secondary btn-sm checkbox-popup__cancel">Cancel</button>
           <button type="button" class="btn btn-primary btn-sm checkbox-popup__submit">Submit</button>
@@ -183,14 +183,14 @@ function renderToggleSection($toggleSection, toggleSection) {
   `);
 
   const $fieldsContainer = $('<div class="checkbox-popup__toggle-fields">');
-  $fieldsContainer.toggle(checked);
+  $fieldsContainer.prop('hidden', !checked);
 
   fields.forEach(({ name: fieldName, label: fieldLabel, value, step, min, max }) => {
     const fieldId = `checkbox-popup-field-${fieldName}`;
     const $fieldRow = $(`
       <div class="checkbox-popup__field-row">
         <label for="${fieldId}">${fieldLabel}</label>
-        <input type="number" id="${fieldId}" data-field-name="${fieldName}" value="${value}">
+        <input type="number" class="checkbox-popup__field-input" id="${fieldId}" data-field-name="${fieldName}" value="${value}">
       </div>
     `);
     const $input = $fieldRow.find('input');
@@ -205,7 +205,7 @@ function renderToggleSection($toggleSection, toggleSection) {
   }
 
   $toggleRow.find('input[type="checkbox"]').on('change', function () {
-    $fieldsContainer.toggle($(this).is(':checked'));
+    $fieldsContainer.prop('hidden', !$(this).is(':checked'));
   });
 
   $toggleSection.append($toggleRow, $fieldsContainer);
@@ -285,7 +285,7 @@ export function openCheckboxPopup({
     ensurePopupSkeleton();
 
   $title.text(title);
-  $errorMessage.hide().text('');
+  $errorMessage.prop('hidden', true).text('');
   renderCheckboxList($checkboxList, checkboxes);
   renderToggleSection($toggleSection, toggleSection);
   $submitButton.text(submitLabel).prop('disabled', false);
@@ -300,20 +300,22 @@ export function openCheckboxPopup({
     };
 
     $submitButton.prop('disabled', true).text('Submitting...');
-    $errorMessage.hide().text('');
+    $errorMessage.prop('hidden', true).text('');
 
     try {
       await onSubmit(payload);
       closeCheckboxPopup();
     } catch (error) {
       console.error('Checkbox popup submit failed:', error);
-      $errorMessage.text(error.message || 'Something went wrong. Please try again.').show();
+      $errorMessage
+        .text(error.message || 'Something went wrong. Please try again.')
+        .prop('hidden', false);
     } finally {
       $submitButton.prop('disabled', false).text(submitLabel);
     }
   });
 
-  $overlay.show();
+  $overlay.prop('hidden', false);
 }
 
 /**
@@ -323,7 +325,7 @@ export function openCheckboxPopup({
  * @returns {void}
  */
 export function closeCheckboxPopup() {
-  $(`#${POPUP_ID}-overlay`).hide();
+  $(`#${POPUP_ID}-overlay`).prop('hidden', true);
 }
 
 /**

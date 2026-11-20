@@ -1,7 +1,13 @@
 {% extends 'base.html' %} {% load static %} {% block head %}
-<link rel="stylesheet" href="{% static '/css/plot.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/search.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/observations.css' %}" />
 <link rel="stylesheet" href="{% static '/css/plots/popup.css' %}" />
-<link rel="stylesheet" href="{% static '/css/interactive-linking.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/status-bar.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/sync-selection.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/gti-plot-popup.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/screening.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/gti-components.css' %}" />
+<link rel="stylesheet" href="{% static '/css/plots/plots-page.css' %}" />
 
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
 <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
@@ -17,22 +23,11 @@
 
 {% endblock %} {% block content %}
 <!-- Interactive Plots Header -->
-<section class="hero" style="background: var(--space-gradient); min-height: 40vh; display: flex; align-items: center">
+<section class="hero plots-hero">
   <div class="container">
-    <div class="hero-content" style="text-align: center; color: white">
-      <h1
-        style="
-          font-size: 3rem;
-          margin-bottom: 1rem;
-          background: linear-gradient(45deg, white, #fbbf24, #c0c0c0);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-        "
-      >
-        Interactive Data Analysis
-      </h1>
-      <p class="hero-subtitle" style="font-size: 1.25rem; opacity: 0.9; max-width: 800px; margin: 0 auto">
+    <div class="hero-content plots-hero__content">
+      <h1 class="plots-hero__title">Interactive Data Analysis</h1>
+      <p class="hero-subtitle plots-hero__subtitle">
         Explore NICER X-ray timing and spectroscopy data with advanced visualization tools and synchronized multi-plot
         analysis
       </p>
@@ -41,17 +36,17 @@
 </section>
 
 <!-- Search and Filter Section -->
-<section class="section" style="background: var(--bg-secondary); padding: 2rem 0">
+<section class="section plots-search">
   <div class="container">
-    <div class="card" style="padding: 2rem; border-radius: 1rem; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1)">
-      <h2 style="margin-bottom: 1.5rem; color: var(--text-primary); text-align: center">Search Observations</h2>
+    <div class="card plots-search__card">
+      <h2 class="plots-search__title">Search Observations</h2>
 
-      <form id="fetch-obs" method="post" style="margin-bottom: 0">
+      <form id="fetch-obs" class="plots-search__form" method="post">
         {% csrf_token %}
-        <div class="row" style="align-items: end; gap: 1rem">
+        <div class="row plots-search__row">
           <div class="column">
             <label for="search-type">Search by:</label>
-            <select id="search-type" name="obs_search" class="dropdown-field">
+            <select id="search-type" name="obs_search">
               <option value="true" selected>Observation ID</option>
               <option value="false">Source Name</option>
             </select>
@@ -62,25 +57,25 @@
             <div class="dropdown" id="obs-id-dropdown">
               <input
                 id="observation-search"
-                class="dropdown-field"
+                class="dropdown__field"
                 name="obs_id"
                 type="text"
                 value="{{ obsID }}"
                 placeholder="Observation ID..."
               />
-              <div id="observation-options" class="dropdown-content"></div>
+              <div id="observation-options" class="dropdown__content"></div>
             </div>
 
-            <div class="dropdown" id="source-name-dropdown" style="display: none">
+            <div class="dropdown" id="source-name-dropdown" hidden>
               <input
                 id="source-search"
-                class="dropdown-field"
+                class="dropdown__field"
                 name="source"
                 type="text"
                 value="{{ sourceName }}"
                 placeholder="Source Name..."
               />
-              <div id="source-options" class="dropdown-content"></div>
+              <div id="source-options" class="dropdown__content"></div>
             </div>
           </div>
 
@@ -89,26 +84,26 @@
             <div class="dropdown">
               <input
                 id="quality-select"
-                class="dropdown-field"
+                class="dropdown__field"
                 name="quality"
                 type="text"
                 value="{{ quality }}"
                 placeholder="Quality..."
                 readonly="true"
               />
-              <div class="dropdown-content">
-                <button class="change-quality" type="button" name="goddard">Goddard</button>
-                <button class="change-quality" type="button" name="gold">Gold</button>
-                <button class="change-quality" type="button" name="silver">Silver</button>
-                <button class="change-quality" type="button" name="radium">Radium</button>
-                <button class="change-quality" type="button" name="pyrite">Pyrite</button>
+              <div class="dropdown__content">
+                <button class="dropdown__option change-quality" type="button" name="goddard">Goddard</button>
+                <button class="dropdown__option change-quality" type="button" name="gold">Gold</button>
+                <button class="dropdown__option change-quality" type="button" name="silver">Silver</button>
+                <button class="dropdown__option change-quality" type="button" name="radium">Radium</button>
+                <button class="dropdown__option change-quality" type="button" name="pyrite">Pyrite</button>
               </div>
             </div>
           </div>
 
           <!-- Submit Button -->
-          <div class="column" style="display: flex; align-items: end">
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1rem">
+          <div class="column plots-search__submit-column">
+            <button type="submit" class="btn btn-primary plots-search__submit">
               <i class="fas fa-search"></i>
               Search
             </button>
@@ -116,7 +111,7 @@
         </div>
 
         <!-- Advanced Search Button -->
-        <!-- <div style="text-align: center; margin-top: 1rem">
+        <!-- <div class="advanced-search-toggle">
           <button type="button" id="advance-search-btn" class="btn btn-outline" disabled>
             <i class="fas fa-filter"></i>
             Advanced Search (Coming Soon)
@@ -125,46 +120,35 @@
 
         <!-- Advanced Search Section - Commented Out -->
         <!--
-        <div
-          id="advanced-search"
-          style="
-            display: none;
-            margin-top: 2rem;
-            padding: 2rem;
-            background: var(--bg-color);
-            border-radius: 0.75rem;
-            border: 1px solid var(--border-color);
-          "
-        >
-          <h3 style="margin-bottom: 1.5rem; color: var(--text-primary)">Observation ID Summary</h3>
-          <div class="row" style="gap: 1rem">
+        <div id="advanced-search" class="advanced-search" hidden>
+          <h3 class="advanced-search__title">Observation ID Summary</h3>
+          <div class="row advanced-search__row">
             <div class="column">
               <label for="ra">RA (degrees):</label>
-              <input id="ra" class="dropdown-field" name="ra" type="text" placeholder="Right Ascension..." />
+              <input id="ra" name="ra" type="text" placeholder="Right Ascension..." />
             </div>
             <div class="column">
               <label for="dec">DEC (degrees):</label>
-              <input id="dec" class="dropdown-field" name="dec" type="text" placeholder="Declination..." />
+              <input id="dec" name="dec" type="text" placeholder="Declination..." />
             </div>
             <div class="column">
               <label for="tstart_tt">TStart_TT:</label>
-              <input id="tstart_tt" class="dropdown-field" name="tstart_tt" type="text" placeholder="Tstart_tt..." />
+              <input id="tstart_tt" name="tstart_tt" type="text" placeholder="Tstart_tt..." />
             </div>
             <div class="column">
               <label for="tstop_tt">TStop_TT:</label>
-              <input id="tstop_tt" class="dropdown-field" name="tstop_tt" type="text" placeholder="Tstop_tt..." />
+              <input id="tstop_tt" name="tstop_tt" type="text" placeholder="Tstop_tt..." />
             </div>
           </div>
-          <div class="row" style="gap: 1rem; margin-top: 1rem">
+          <div class="row advanced-search__row">
             <div class="column">
               <label for="ndets_used">Detectors Used:</label>
-              <input id="ndets_used" class="dropdown-field" name="ndets_used" type="text" placeholder="ndets_used..." />
+              <input id="ndets_used" name="ndets_used" type="text" placeholder="ndets_used..." />
             </div>
             <div class="column">
               <label for="ushoot_net_rate">Undershoot Rate:</label>
               <input
                 id="ushoot_net_rate"
-                class="dropdown-field"
                 name="ushoot_net_rate"
                 type="text"
                 placeholder="Undershoot..."
@@ -174,7 +158,6 @@
               <label for="oshoot_net_rate">Overshoot Rate:</label>
               <input
                 id="oshoot_net_rate"
-                class="dropdown-field"
                 name="oshoot_net_rate"
                 type="text"
                 placeholder="Overshoot..."
@@ -191,32 +174,32 @@
 <!-- Results Section -->
 <section class="section">
   <div class="container">
-    <div id="obs-info" class="info-container hide" style="margin-bottom: 2rem">
-      <h3 style="margin-bottom: 1rem; color: var(--text-primary)">Observation Information</h3>
-      <table id="obs-info-table" class="info-table obs-id-table"></table>
+    <div id="obs-info" class="info-container plots-results__info" hidden>
+      <h3 class="plots-results__heading">Observation Information</h3>
+      <table id="obs-info-table" class="data-table data-table--observations"></table>
     </div>
 
-    <div id="plots" style="margin-bottom: 2rem"></div>
+    <div id="plots" class="plots-results__plots"></div>
 
-    <div id="remove-obs" style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center"></div>
+    <div id="remove-obs" class="plots-results__remove"></div>
 
-    <form id="add-obs" method="post" class="hide" style="text-align: center; margin-top: 2rem">
+    <form id="add-obs" class="plots-results__add-obs" method="post" hidden>
       {% csrf_token %}
       <button id="add-obs-btn" type="button" class="btn btn-outline">
         <i class="fas fa-plus"></i>
         Add Another Observation
       </button>
-      <div id="add-obs-dropdown" class="hide dropdown" style="max-width: 400px; margin: 1rem auto 0">
+      <div id="add-obs-dropdown" class="dropdown plots-results__add-obs-dropdown" hidden>
         <input
           id="additional-observation-search"
-          class="dropdown-field"
+          class="dropdown__field"
           name="obs_id"
           type="text"
           value="{{ obsID }}"
           placeholder="Enter Observation ID..."
         />
-        <div class="dropdown-content"></div>
-        <button type="submit" class="btn btn-primary" style="margin-top: 1rem">
+        <div class="dropdown__content"></div>
+        <button type="submit" class="btn btn-primary plots-results__add-obs-submit">
           <i class="fas fa-check"></i>
           Add
         </button>

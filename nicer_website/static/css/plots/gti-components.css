@@ -1,0 +1,18 @@
+/* Binning controls under each GTI selection form (GTISelection in gtiComponents.js). */
+
+.binning-controls {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 5px;
+}
+
+.binning-controls__label {
+  margin-bottom: 0;
+}
+
+.binning-controls__input {
+  width: 80px;
+  padding: 2px 5px;
+}

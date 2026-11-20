@@ -65,7 +65,7 @@ function setupScrollAnimations() {
  * Enhanced navigation with active states
  */
 function setupNavigationEnhancements() {
-  const navLinks = document.querySelectorAll('.nav-link');
+  const navLinks = document.querySelectorAll('.site-header__link');
   const currentPath = window.location.pathname;
 
   navLinks.forEach((link) => {
@@ -91,21 +91,12 @@ function createRippleEffect(event, element) {
   const x = event.clientX - rect.left - size / 2;
   const y = event.clientY - rect.top - size / 2;
 
-  ripple.style.cssText = `
-    position: absolute;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.3);
-    transform: scale(0);
-    animation: ripple 0.6s linear;
-    width: ${size}px;
-    height: ${size}px;
-    left: ${x}px;
-    top: ${y}px;
-    pointer-events: none;
-  `;
+  ripple.className = 'ripple';
+  ripple.style.setProperty('--ripple-size', `${size}px`);
+  ripple.style.setProperty('--ripple-x', `${x}px`);
+  ripple.style.setProperty('--ripple-y', `${y}px`);
 
-  element.style.position = 'relative';
-  element.style.overflow = 'hidden';
+  element.classList.add('has-ripple');
   element.appendChild(ripple);
 
   setTimeout(() => {
@@ -127,14 +118,6 @@ function setupButtonEnhancements() {
       }
     });
 
-    // Add hover sound effect (optional)
-    button.addEventListener('mouseenter', function () {
-      this.style.transform = 'translateY(-2px)';
-    });
-
-    button.addEventListener('mouseleave', function () {
-      this.style.transform = 'translateY(0)';
-    });
   });
 }
 
@@ -145,7 +128,8 @@ function showButtonLoading(button) {
   const originalText = button.innerHTML;
   const originalWidth = button.offsetWidth;
 
-  button.style.width = originalWidth + 'px';
+  button.style.setProperty('--loading-width', `${originalWidth}px`);
+  button.classList.add('is-loading');
   button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
   button.disabled = true;
 
@@ -167,7 +151,8 @@ function restoreButtonState(button) {
   if (button.dataset.originalText) {
     button.innerHTML = button.dataset.originalText;
     button.disabled = false;
-    button.style.width = 'auto';
+    button.classList.remove('is-loading');
+    button.style.removeProperty('--loading-width');
     delete button.dataset.originalText;
   }
 }
@@ -183,37 +168,26 @@ function setupTooltips() {
     element.removeAttribute('title'); // Remove default tooltip
 
     const tooltip = document.createElement('div');
-    tooltip.className = 'custom-tooltip';
+    tooltip.className = 'tooltip';
     tooltip.textContent = tooltipText;
-    tooltip.style.cssText = `
-      position: absolute;
-      background: rgba(0, 0, 0, 0.8);
-      color: white;
-      padding: 0.5rem 1rem;
-      border-radius: 0.5rem;
-      font-size: 0.875rem;
-      white-space: nowrap;
-      z-index: 1000;
-      pointer-events: none;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: all 0.2s ease;
-    `;
 
     document.body.appendChild(tooltip);
 
     element.addEventListener('mouseenter', function (e) {
       const rect = element.getBoundingClientRect();
-      tooltip.style.left =
-        rect.left + rect.width / 2 - tooltip.offsetWidth / 2 + 'px';
-      tooltip.style.top = rect.top - tooltip.offsetHeight - 10 + 'px';
-      tooltip.style.opacity = '1';
-      tooltip.style.transform = 'translateY(0)';
+      tooltip.style.setProperty(
+        '--tooltip-x',
+        `${rect.left + rect.width / 2 - tooltip.offsetWidth / 2}px`,
+      );
+      tooltip.style.setProperty(
+        '--tooltip-y',
+        `${rect.top - tooltip.offsetHeight - 10}px`,
+      );
+      tooltip.classList.add('is-visible');
     });
 
     element.addEventListener('mouseleave', function () {
-      tooltip.style.opacity = '0';
-      tooltip.style.transform = 'translateY(10px)';
+      tooltip.classList.remove('is-visible');
     });
   });
 }
@@ -249,42 +223,27 @@ function setupKeyboardShortcuts() {
  */
 function showNotification(message, type = 'info', duration = 3000) {
   const notification = document.createElement('div');
-  notification.className = `notification notification-${type}`;
+  notification.className = `notification notification--${type}`;
   notification.innerHTML = `
-    <div class="notification-content">
+    <div class="notification__content">
       <i class="fas fa-${getNotificationIcon(type)}"></i>
       <span>${message}</span>
-      <button class="notification-close" onclick="this.parentElement.parentElement.remove()">
+      <button class="notification__close" onclick="this.parentElement.parentElement.remove()">
         <i class="fas fa-times"></i>
       </button>
     </div>
-  `;
-
-  notification.style.cssText = `
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    background: white;
-    border-radius: 0.75rem;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    padding: 1rem 1.5rem;
-    max-width: 400px;
-    z-index: 10000;
-    transform: translateX(100%);
-    transition: transform 0.3s ease;
-    border-left: 4px solid ${getNotificationColor(type)};
   `;
 
   document.body.appendChild(notification);
 
   // Trigger animation
   setTimeout(() => {
-    notification.style.transform = 'translateX(0)';
+    notification.classList.add('is-visible');
   }, 100);
 
   // Auto remove
   setTimeout(() => {
-    notification.style.transform = 'translateX(100%)';
+    notification.classList.remove('is-visible');
     setTimeout(() => notification.remove(), 300);
   }, duration);
 }
@@ -298,61 +257,6 @@ function getNotificationIcon(type) {
   };
   return icons[type] || 'info-circle';
 }
-
-function getNotificationColor(type) {
-  const colors = {
-    success: '#10b981',
-    error: '#ef4444',
-    warning: '#f59e0b',
-    info: '#3b82f6',
-  };
-  return colors[type] || '#3b82f6';
-}
-
-// Add CSS for animations
-const style = document.createElement('style');
-style.textContent = `
-  @keyframes ripple {
-    to {
-      transform: scale(4);
-      opacity: 0;
-    }
-  }
-  
-  .fade-in {
-    animation: fadeInUp 0.6s ease-out forwards;
-  }
-  
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  
-  .notification-content {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  
-  .notification-close {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #6b7280;
-    margin-left: auto;
-  }
-  
-  .notification-close:hover {
-    color: #374151;
-  }
-`;
-document.head.appendChild(style);
 
 // Export functions for global use
 window.NICEREnhancements = {

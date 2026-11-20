@@ -1,0 +1,136 @@
+/* Theme toggle button and dark-mode overrides. Loaded last so it overrides page styles. */
+
+.theme-toggle,
+.dark .theme-toggle {
+  position: fixed;
+  right: 2rem;
+  bottom: 2rem;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.25rem;
+  color: white;
+  cursor: pointer;
+  background: var(--nicer-light-blue);
+  border: none;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
+  transform: scale(1.1);
+}
+
+:root.dark {
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --border-color: #334155;
+  --hover-color: #2d3b50;
+  --header-bg: #1e293b;
+  --alternate-row: #334155;
+}
+
+.dark .hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+}
+
+.dark .card {
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
+.dark .site-header {
+  background: rgb(15 23 42 / 80%);
+  border-bottom-color: var(--border-color);
+}
+
+.dark .site-header__brand,
+.dark .site-header__link:hover,
+.dark .site-header__link[aria-current='page'],
+.dark .site-header__search:hover {
+  color: var(--text-primary);
+}
+
+.dark .site-header__link,
+.dark .site-header__search {
+  color: var(--text-secondary);
+}
+
+.dark .orbital-footer {
+  color: var(--text-primary);
+  background: var(--bg-primary);
+}
+
+.dark .orbital-footer__image {
+  filter: brightness(0.55) saturate(0.8);
+}
+
+.dark .orbital-footer__scene::after {
+  background: linear-gradient(
+    var(--bg-primary) 0%,
+    rgb(15 23 42 / 70%) 12%,
+    transparent 40%,
+    transparent 85%,
+    rgb(15 23 42 / 94%) 100%
+  );
+}
+
+.dark .orbital-footer__name,
+.dark .orbital-footer__heading,
+.dark .orbital-footer .orbital-footer__link,
+.dark .orbital-footer .orbital-footer__action-link {
+  color: var(--text-primary);
+}
+
+.dark .orbital-footer__tagline,
+.dark .orbital-footer__label,
+.dark .orbital-footer__caption,
+.dark .orbital-footer__bottom {
+  color: var(--text-secondary);
+}
+
+.dark .stats-section {
+  background: var(--bg-primary);
+}
+
+.dark .stat-card {
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
+.dark .feature-image {
+  background: linear-gradient(135deg, #1e293b, #334155);
+}
+
+.dark table {
+  background: var(--bg-secondary);
+}
+
+.dark td,
+.dark th,
+.dark .data-table__cell,
+.dark .data-table__heading {
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.dark input {
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
+.dark button {
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}

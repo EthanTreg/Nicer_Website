@@ -1,53 +1,49 @@
-<footer class="footer">
-  <div class="container">
-    <div class="footer-content">
-      <div class="footer-section">
-        <h3>NASA NICER Mission</h3>
-        <p>
-          The Neutron star Interior Composition Explorer (NICER) is a NASA Explorer mission dedicated to studying the
-          physics and dynamics of neutron stars.
-        </p>
-        <div style="margin-top: 1rem">
-          <i class="fas fa-satellite" style="color: var(--nicer-gold); margin-right: 0.5rem"></i>
-          <span>Launched: June 3, 2017</span>
-        </div>
-      </div>
-
-      <div class="footer-section">
-        <h3>Quick Links</h3>
-        <a href="{% url 'pages:mission' %}">Mission Overview</a>
-        <a href="{% url 'pages:science' %}">Science Goals</a>
-        <a href="{% url 'pages:instruments' %}">Instruments</a>
-        <a href="{% url 'pages:data' %}">Data Access</a>
-        <a href="{% url 'pages:publications' %}">Publications</a>
-      </div>
-
-      <div class="footer-section">
-        <h3>Data & Tools</h3>
-        <a href="{% url 'file_mgr:file_mgr' %}">Browse Data Archive</a>
-        <a href="{% url 'plots:plots' %}">Interactive Analysis</a>
-        <a href="#api">API Documentation</a>
-        <a href="#tutorials">Tutorials</a>
-      </div>
-
-      <div class="footer-section">
-        <h3>Resources</h3>
-        <a href="https://heasarc.gsfc.nasa.gov/docs/nicer/" target="_blank" rel="noopener">
-          <i class="fas fa-external-link-alt"></i>
-          Official NICER Website
-        </a>
-        <a href="https://github.com/nasa/nicer" target="_blank" rel="noopener">
-          <i class="fab fa-github"></i>
-          GitHub Repository
-        </a>
-        <a href="#contact">Contact Team</a>
-        <a href="#help">Help & Support</a>
-      </div>
+{% load static %}
+<footer class="orbital-footer" id="explore-footer" aria-label="NICER Explorer footer">
+  <div class="orbital-footer__scene" aria-hidden="true">
+    <img class="orbital-footer__image" src="{% static 'images/home/footer-orbital.webp' %}" alt="" width="1536" height="1024" loading="lazy" decoding="async" />
+  </div>
+  <div class="orbital-footer__grid" aria-hidden="true"></div>
+  {% url 'pages:about' as about_url %}
+  <div class="orbital-footer__actions">
+    <nav class="orbital-footer__nav orbital-footer__action-links" aria-label="Project and support">
+      <a class="orbital-footer__link orbital-footer__nav-link orbital-footer__action-link" href="https://github.com/EthanTreg/Nicer_Website">GitHub Repository</a>
+      <a class="orbital-footer__link orbital-footer__nav-link orbital-footer__action-link" href="{{ about_url }}#contact">Contact Team</a>
+      <a class="orbital-footer__link orbital-footer__nav-link orbital-footer__action-link" href="{{ about_url }}#help">Help &amp; Support</a>
+    </nav>
+  </div>
+  <div class="orbital-footer__content">
+    <div class="orbital-footer__column orbital-footer__identity">
+      <h2 class="orbital-footer__name">NASA NICER</h2>
+      <p class="orbital-footer__tagline">Our universe.<br />A little closer.</p>
+      <span class="orbital-footer__label">ARCHIVE EXPLORER</span>
     </div>
-
-    <div class="footer-bottom">
-      <p>&copy; 2025  </p>
-      <p>Data visualization platform developed for the NICER mission scientific community.</p>
-    </div>
+    <nav class="orbital-footer__column orbital-footer__nav" aria-label="Explore NICER">
+      <h2 class="orbital-footer__heading">Explore</h2>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'pages:index' %}">Home</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'file_mgr:file_mgr' %}">Data browser</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'plots:plots' %}">Interactive plots</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{{ about_url }}">About</a>
+    </nav>
+    <nav class="orbital-footer__column orbital-footer__nav" aria-label="NICER mission">
+      <h2 class="orbital-footer__heading">The mission</h2>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'pages:mission' %}">Mission overview</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'pages:science' %}">Science goals</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'pages:instruments' %}">Instruments</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/">NICER at HEASARC</a>
+    </nav>
+    <nav class="orbital-footer__column orbital-footer__nav" aria-label="Scientific resources">
+      <h2 class="orbital-footer__heading">Resources</h2>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'pages:data' %}">Data access</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="{% url 'pages:publications' %}">Publications</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="https://heasarc.gsfc.nasa.gov/">HEASARC</a>
+      <a class="orbital-footer__link orbital-footer__nav-link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/nicer_analysis.html">Analysis guides</a>
+    </nav>
+  </div>
+  <div class="orbital-footer__caption" aria-hidden="true"><span class="orbital-footer__caption-text">01 / A VIEW FROM ORBIT</span><span class="orbital-footer__caption-text">NEUTRON STAR INTERIOR COMPOSITION EXPLORER</span></div>
+  <div class="orbital-footer__bottom">
+    <p class="orbital-footer__bottom-text">© {% now "Y" %} NICER Archive Explorer</p>
+    <p class="orbital-footer__bottom-text">Made for the science. And the curiosity.</p>
+    <a class="orbital-footer__link" href="#top">Back to top ↑</a>
   </div>
 </footer>

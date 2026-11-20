@@ -185,13 +185,13 @@ function highlightGTIInTable(gtiNumber, obsId) {
   }
 
   // Remove previous highlights
-  document.querySelectorAll('.gti-row-highlighted').forEach((row) => {
-    row.classList.remove('gti-row-highlighted');
+  document.querySelectorAll('.gti-table__row.is-highlighted').forEach((row) => {
+    row.classList.remove('is-highlighted');
   });
 
   // Highlight the selected GTI row
   gtiRows.forEach((row) => {
-    row.classList.add('gti-row-highlighted');
+    row.classList.add('is-highlighted');
     // Scroll into view
     row.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -221,8 +221,8 @@ export function clearGTIHighlighting() {
   });
 
   // Remove table highlights
-  document.querySelectorAll('.gti-row-highlighted').forEach((row) => {
-    row.classList.remove('gti-row-highlighted');
+  document.querySelectorAll('.gti-table__row.is-highlighted').forEach((row) => {
+    row.classList.remove('is-highlighted');
   });
 
   gtiHighlightedPoints.clear();

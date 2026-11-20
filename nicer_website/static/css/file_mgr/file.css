@@ -1,6 +1,8 @@
-.responsive {
+/* Preview image on the data browser's file page. */
+
+.file-view__image {
+  display: block;
   max-width: 100%;
   max-height: 90vh;
   margin: auto;
-  display: block;
 }

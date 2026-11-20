@@ -35,26 +35,26 @@ export function flagScreenedGTIs(obsId, failedGTIs) {
   }
 
   // Clear any previous screening flags
-  $table.find('.gti-row').removeClass('screening-failed');
+  $table.find('.gti-table__row').removeClass('gti-table__row--screening-failed');
   $table.find('.screening-badge').remove();
 
   failedGTIs.forEach((gtiNum) => {
-    const $row = $table.find(`.gti-row[data-gti="GTI${gtiNum}"]`);
+    const $row = $table.find(`.gti-table__row[data-gti="GTI${gtiNum}"]`);
     if ($row.length) {
-      $row.addClass('screening-failed');
+      $row.addClass('gti-table__row--screening-failed');
       // Add a small "BG FAIL" badge in the first data cell (after the checkbox)
-      const $firstDataCell = $row.find('td').eq(1);
+      const $firstDataCell = $row.find('.data-table__cell').eq(1);
       if ($firstDataCell.length && $firstDataCell.find('.screening-badge').length === 0) {
         $firstDataCell.append(
           $('<span>', {
-            class: 'screening-badge failed',
+            class: 'screening-badge screening-badge--failed',
             text: 'BG FAIL',
             title: 'Background dominates source in this GTI — excluded from spectrum plots',
           })
         );
       }
       // Uncheck the checkbox so the user sees it is deselected
-      $row.find('.gti-checkbox').prop('checked', false);
+      $row.find('.gti-table__checkbox').prop('checked', false);
       console.log(`[Screening] Flagged GTI${gtiNum} as failed in table for obs ${obsId}`);
     }
   });
@@ -121,7 +121,7 @@ function extractPlotlyData(htmlContent) {
     const tempId =
       'temp-plot-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
     // hidden container
-    const $temp = $('<div>', { id: tempId, style: 'display:none' }).appendTo(
+    const $temp = $('<div>', { id: tempId, hidden: true }).appendTo(
       'body',
     );
 
@@ -396,204 +396,25 @@ async function handleMultiGTIHIDPlot(obsId, gtiList, $form, plotType) {
  * @param {Array} selectedGTIs Array of selected GTI numbers
  */
 function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
-  // Add CSS styles if they don't exist
-  if (!document.getElementById('popup-styles')) {
-    const styles = `
-      .popup-container {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(0, 0, 0, 0.5);
-        z-index: 1000;
-        justify-content: center;
-        align-items: center;
-        animation: fadeIn 0.3s ease-out;
-      }
-      
-      @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
-      
-      @keyframes slideIn {
-        from { transform: translateY(-50px); opacity: 0; }
-        to { transform: translateY(0); opacity: 1; }
-      }
-      
-      .popup-content {
-        background-color: #fff;
-        border-radius: 8px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-        width: 90%;
-        max-width: 500px;
-        padding: 0;
-        position: relative;
-        animation: slideIn 0.3s ease-out;
-      }
-      
-      .popup-title {
-        background-color: #505050;
-        color: white;
-        padding: 15px 20px;
-        font-size: 18px;
-        font-weight: bold;
-        border-top-left-radius: 8px;
-        border-top-right-radius: 8px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      
-      .popup-close {
-        background: none;
-        border: none;
-        color: white;
-        font-size: 24px;
-        cursor: pointer;
-        padding: 0;
-        margin: 0;
-        line-height: 1;
-        transition: transform 0.2s;
-      }
-      
-      .popup-close:hover {
-        transform: scale(1.2);
-      }
-      
-      .plot-type-form {
-        padding: 20px;
-        background-color: #f5f5f5;
-        border-bottom-left-radius: 8px;
-        border-bottom-right-radius: 8px;
-      }
-      
-      .plot-option {
-        margin-bottom: 15px;
-        display: flex;
-        align-items: center;
-      }
-      
-      .plot-option input[type="checkbox"] {
-        margin-right: 10px;
-        width: 18px;
-        height: 18px;
-      }
-      
-      .plot-option label {
-        font-size: 16px;
-        cursor: pointer;
-        color: #333;
-      }
-      
-      .plot-submit-btn {
-        background-color: #666666;
-        color: white;
-        border: none;
-        padding: 10px 20px;
-        border-radius: 4px;
-        font-size: 16px;
-        cursor: pointer;
-        margin-top: 10px;
-        transition: background-color 0.2s;
-        width: 100%;
-      }
-      
-      .plot-submit-btn:hover {
-        background-color: #555555;
-      }
-      
-      .screening-section {
-        margin-top: 15px;
-        padding-top: 15px;
-        border-top: 1px solid #ddd;
-      }
-      
-      .screening-toggle-container {
-        display: flex;
-        align-items: center;
-        margin-bottom: 10px;
-      }
-      
-      .screening-toggle-container input[type="checkbox"] {
-        margin-right: 10px;
-        width: 18px;
-        height: 18px;
-      }
-      
-      .screening-toggle-container label {
-        font-size: 14px;
-        cursor: pointer;
-        color: #333;
-        font-weight: bold;
-      }
-      
-      .screening-options {
-        display: none;
-        padding: 10px;
-        background: #e9e9e9;
-        border-radius: 4px;
-        margin-top: 10px;
-      }
-      
-      .screening-options.visible {
-        display: block;
-      }
-      
-      .screening-option-row {
-        display: flex;
-        align-items: center;
-        margin-bottom: 8px;
-        flex-wrap: wrap;
-        gap: 10px;
-      }
-      
-      .screening-option-row label {
-        font-size: 12px;
-        min-width: 120px;
-      }
-      
-      .screening-option-row input {
-        width: 70px;
-        padding: 4px 6px;
-        border: 1px solid #ccc;
-        border-radius: 3px;
-      }
-      
-      .screening-info {
-        font-size: 11px;
-        color: #666;
-        margin-top: 8px;
-        font-style: italic;
-      }
-    `;
-    const styleSheet = document.createElement('style');
-    styleSheet.id = 'popup-styles';
-    styleSheet.textContent = styles;
-    document.head.appendChild(styleSheet);
-  }
-
   // Create popup container if it doesn't exist
   let $popup = $('#gti-plot-selection-popup');
   if ($popup.length === 0) {
     $popup = $('<div>', {
       id: 'gti-plot-selection-popup',
-      class: 'popup-container',
+      class: 'gti-popup',
     });
 
     const $content = $('<div>', {
-      class: 'popup-content',
+      class: 'gti-popup__content',
     });
 
     const $title = $('<div>', {
-      class: 'popup-title',
+      class: 'gti-popup__title',
       text: 'Select Plot Types',
     });
 
     const $closeBtn = $('<button>', {
-      class: 'popup-close',
+      class: 'gti-popup__close',
       text: '×',
     });
 
@@ -605,23 +426,23 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
     // Setup close button and backdrop click to close popup
     $popup.on('click', function (e) {
       if (e.target === this) {
-        $popup.fadeOut(200);
+        $popup.removeClass('is-open');
       }
     });
 
-    $popup.on('click', '.popup-close', function () {
-      $popup.fadeOut(200);
+    $popup.on('click', '.gti-popup__close', function () {
+      $popup.removeClass('is-open');
     });
   }
 
   // Update popup content
-  const $content = $popup.find('.popup-content');
+  const $content = $popup.find('.gti-popup__content');
   $content
-    .find('.popup-title')
+    .find('.gti-popup__title')
     .text(`Select Plot Types for GTIs: ${selectedGTIs.join(', ')}`)
     .append(
       $('<button>', {
-        class: 'popup-close',
+        class: 'gti-popup__close',
         text: '×',
       }),
     );
@@ -632,7 +453,7 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
   // Create form for plot type selection
   const $form = $('<form>', {
     id: 'gti-plot-type-form',
-    class: 'plot-type-form',
+    class: 'gti-popup__form',
   });
 
   // Add plot type options
@@ -646,17 +467,19 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
 
   plotTypes.forEach((type) => {
     const $option = $('<div>', {
-      class: 'plot-option',
+      class: 'gti-popup__option',
     });
 
     const $checkbox = $('<input>', {
       type: 'checkbox',
+      class: 'gti-popup__checkbox',
       id: `gti-${type.id}-checkbox`,
       name: type.id,
       value: 'on',
     });
 
     const $label = $('<label>', {
+      class: 'gti-popup__option-label',
       for: `gti-${type.id}-checkbox`,
       text: type.name,
     });
@@ -684,21 +507,23 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
 
   // Add Background Screening Section
   const $screeningSection = $('<div>', {
-    class: 'screening-section',
+    class: 'gti-popup__screening',
   });
 
   const $screeningToggleContainer = $('<div>', {
-    class: 'screening-toggle-container',
+    class: 'gti-popup__screening-toggle',
   });
 
   const $screeningCheckbox = $('<input>', {
     type: 'checkbox',
+    class: 'gti-popup__checkbox',
     id: 'gti-apply-screening-checkbox',
     name: 'apply_screening',
     value: 'true',
   });
 
   const $screeningLabel = $('<label>', {
+    class: 'gti-popup__screening-label',
     for: 'gti-apply-screening-checkbox',
     text: 'Enable Background Screening',
     title: 'Filter out GTIs where background dominates the source signal',
@@ -709,16 +534,18 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
 
   // Screening options (hidden by default)
   const $screeningOptions = $('<div>', {
-    class: 'screening-options',
+    class: 'gti-popup__screening-options',
     id: 'gti-screening-options',
+    hidden: true,
   });
 
   // Energy Low
-  const $energyLowRow = $('<div>', { class: 'screening-option-row' });
+  const $energyLowRow = $('<div>', { class: 'gti-popup__screening-row' });
   $energyLowRow.append(
-    $('<label>', { text: 'Energy Low (keV):' }),
+    $('<label>', { class: 'gti-popup__screening-row-label', text: 'Energy Low (keV):' }),
     $('<input>', {
       type: 'number',
+      class: 'gti-popup__screening-input',
       name: 'screening_energy_low',
       value: 2.0,
       step: 0.1,
@@ -729,11 +556,12 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
   $screeningOptions.append($energyLowRow);
 
   // Energy High
-  const $energyHighRow = $('<div>', { class: 'screening-option-row' });
+  const $energyHighRow = $('<div>', { class: 'gti-popup__screening-row' });
   $energyHighRow.append(
-    $('<label>', { text: 'Energy High (keV):' }),
+    $('<label>', { class: 'gti-popup__screening-row-label', text: 'Energy High (keV):' }),
     $('<input>', {
       type: 'number',
+      class: 'gti-popup__screening-input',
       name: 'screening_energy_high',
       value: 5.0,
       step: 0.1,
@@ -744,11 +572,12 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
   $screeningOptions.append($energyHighRow);
 
   // Min Bad Channels
-  const $minBadRow = $('<div>', { class: 'screening-option-row' });
+  const $minBadRow = $('<div>', { class: 'gti-popup__screening-row' });
   $minBadRow.append(
-    $('<label>', { text: 'Min Bad Channels:' }),
+    $('<label>', { class: 'gti-popup__screening-row-label', text: 'Min Bad Channels:' }),
     $('<input>', {
       type: 'number',
+      class: 'gti-popup__screening-input',
       name: 'screening_min_bad_channels',
       value: 2,
       min: 1,
@@ -759,7 +588,7 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
 
   // Info text
   const $screeningInfo = $('<div>', {
-    class: 'screening-info',
+    class: 'gti-popup__screening-info',
     text: 'GTIs where background dominates in 2+ channels within the energy range will be excluded from spectrum plots.',
   });
   $screeningOptions.append($screeningInfo);
@@ -769,17 +598,13 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
 
   // Toggle screening options visibility
   $screeningCheckbox.on('change', function () {
-    if ($(this).is(':checked')) {
-      $screeningOptions.addClass('visible');
-    } else {
-      $screeningOptions.removeClass('visible');
-    }
+    $screeningOptions.prop('hidden', !$(this).is(':checked'));
   });
 
   // Add submit button
   const $submitBtn = $('<button>', {
     type: 'submit',
-    class: 'plot-submit-btn',
+    class: 'gti-popup__submit',
     text: 'Generate Plots',
   });
 
@@ -788,7 +613,7 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
   // Handle form submission
   $form.on('submit', function (event) {
     event.preventDefault();
-    $popup.fadeOut(200);
+    $popup.removeClass('is-open');
 
     // Get selected plot types (exclude screening checkbox)
     const selectedPlotTypes = [];
@@ -879,8 +704,6 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
                 console.warn(`[Screening] ALL GTIs failed screening — showing unscreened data`);
                 let $note = $('<div>', {
                   class: 'screening-warning',
-                  css: { padding: '8px 12px', background: '#d9534f', color: '#fff',
-                         borderRadius: '4px', marginBottom: '8px', fontSize: '13px' },
                   html: '<strong>⚠ Screening:</strong> All GTIs failed background screening. Showing unscreened data.',
                 });
                 $plotContainer.prepend($note);
@@ -922,8 +745,8 @@ function showGTIPlotSelectionPopup(obsId, selectedGTIs) {
 
   $content.append($form);
 
-  // Show the popup with animation
-  $popup.css('display', 'flex').hide().fadeIn(300);
+  // Show the popup (fades in via CSS animation)
+  $popup.addClass('is-open');
 }
 
 export function fetchGTIPlot(event) {
@@ -978,13 +801,13 @@ export function fetchGTIPlot(event) {
   } else {
     // 1. Try to find checkboxes in the observation container
     let $checkboxes = $form
-      .closest('.details-row')
-      .find('.gti-table .gti-checkbox:checked');
+      .closest('.data-table__row--details')
+      .find('.gti-table .gti-table__checkbox:checked');
 
     // If not found, try finding by obs-id attribute
     if ($checkboxes.length === 0 && currentObsID) {
       $checkboxes = $(`[data-obs-id="${currentObsID}"]`).find(
-        '.gti-table .gti-checkbox:checked',
+        '.gti-table .gti-table__checkbox:checked',
       );
     }
 
@@ -1162,26 +985,11 @@ export function fetchGTIPlot(event) {
                 $notification = $('<div>', {
                   id: 'screening-notification',
                   class: 'screening-notification',
-                  css: {
-                    position: 'fixed',
-                    bottom: '20px',
-                    right: '20px',
-                    padding: '15px 20px',
-                    background: allFailed ? '#d9534f' : '#f0ad4e',
-                    color: allFailed ? '#fff' : '#000',
-                    borderRadius: '5px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
-                    zIndex: 9999,
-                    maxWidth: '400px',
-                    fontSize: '14px',
-                  }
+                  hidden: true,
                 });
                 $('body').append($notification);
-              } else {
-                // Update colours for existing notification
-                $notification.css('background', allFailed ? '#d9534f' : '#f0ad4e');
-                $notification.css('color', allFailed ? '#fff' : '#000');
               }
+              $notification.toggleClass('screening-notification--failed', allFailed);
 
               $notification.html(allFailed
                 ? `<strong>⚠ Background Screening Failed</strong><br>
@@ -1189,11 +997,11 @@ export function fetchGTIPlot(event) {
                 : `<strong>Background Screening Applied</strong><br>
                    ${summary.passed_gtis}/${summary.total_gtis} GTIs passed<br>
                    <small>Excluded: GTI ${summary.failed_gti_numbers.join(', ')}</small>`
-              ).fadeIn(300);
+              ).prop('hidden', false);
 
               // Auto-hide after 5 seconds (8 seconds if all failed so user reads it)
               setTimeout(() => {
-                $notification.fadeOut(500);
+                $notification.prop('hidden', true);
               }, allFailed ? 8000 : 5000);
             }
 
@@ -1282,10 +1090,7 @@ export function fetchGTIPlot(event) {
           }
 
           // Check if plots container is visible
-          const plotsVisible = $('#plots').is(':visible');
-          if (!plotsVisible) {
-            $('#plots').show();
-          }
+          $('#plots').prop('hidden', false);
         }, 300);
 
         // Complete the operation for this plot type
@@ -1438,12 +1243,12 @@ export function combineAndPlotGTIs(event) {
         class: 'remove-combined-plot-btn',
         text: 'Remove Combined Plot',
       }).click(function () {
-        $COMBINE_BUTTON.show();
+        $COMBINE_BUTTON.prop('hidden', false);
         $(`#${PLOT_ID}`).remove();
         $(this).remove();
       });
 
-      $COMBINE_BUTTON.hide()
+      $COMBINE_BUTTON.prop('hidden', true);
       $PLOT_SECTION.append($REMOVE_BUTTON);
     },
     error: function (xhr, _, error) {

@@ -1,0 +1,225 @@
+/* Global search modal (opened from the header or with Ctrl+K). */
+
+.search-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding-top: 10vh;
+}
+
+.search-modal.is-open {
+  display: flex;
+}
+
+.search-modal__overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgb(0 0 0 / 50%);
+  backdrop-filter: blur(4px);
+}
+
+.search-modal__content {
+  position: relative;
+  width: 90%;
+  max-width: 600px;
+  max-height: 70vh;
+  overflow: hidden;
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 10%);
+  animation: search-modal-in 0.2s ease-out;
+}
+
+@keyframes search-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.search-modal__header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.search-modal__input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-modal__input-icon {
+  position: absolute;
+  left: 1rem;
+  z-index: 1;
+  color: #6b7280;
+}
+
+.search-modal .search-modal__input {
+  width: 100%;
+  padding: 1rem 1rem 1rem 3rem;
+  padding-right: 4rem;
+  font-size: 1.125rem;
+  background: #f9fafb;
+  border: 2px solid #e5e7eb;
+  border-radius: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.search-modal .search-modal__input:focus {
+  background: white;
+  border-color: var(--nicer-light-blue, #3b82f6);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(59 130 246 / 10%);
+}
+
+.search-modal__shortcut {
+  position: absolute;
+  right: 1rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+  background: #e5e7eb;
+  border-radius: 0.25rem;
+}
+
+.search-results {
+  max-height: 400px;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.search-results__suggestions {
+  padding: 1rem;
+}
+
+.search-results__category-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.search-results__suggestion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.search-results__suggestion {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: #374151;
+  text-decoration: none;
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.search-results__suggestion:hover {
+  color: var(--nicer-light-blue, #3b82f6);
+  text-decoration: none;
+  background: #f3f4f6;
+}
+
+.search-results__suggestion-icon {
+  width: 1.25rem;
+  color: var(--nicer-light-blue, #3b82f6);
+}
+
+.search-results__item {
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.2s ease;
+}
+
+.search-results__item:hover {
+  background: #f9fafb;
+}
+
+.search-results__item:last-child {
+  border-bottom: none;
+}
+
+.search-results__item-title {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.search-results__item-description {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: #6b7280;
+}
+
+.search-results__item-path {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--nicer-light-blue, #3b82f6);
+}
+
+/* Dark mode support */
+.dark .search-modal__content {
+  color: #f9fafb;
+  background: #1f2937;
+}
+
+.dark .search-modal__header {
+  border-bottom-color: #374151;
+}
+
+.dark .search-modal .search-modal__input {
+  color: #f9fafb;
+  background: #374151;
+  border-color: #4b5563;
+}
+
+.dark .search-modal .search-modal__input:focus {
+  background: #4b5563;
+}
+
+.dark .search-results__suggestion {
+  color: #d1d5db;
+}
+
+.dark .search-results__suggestion:hover {
+  background: #374151;
+}
+
+.dark .search-results__item:hover {
+  background: #374151;
+}
+
+.search-results__empty {
+  padding: 2rem;
+  color: #6b7280;
+  text-align: center;
+}
+
+.search-results__list {
+  padding: 1rem 0;
+}
+
+.search-results__highlight {
+  padding: 0.125rem;
+  background: #fef3c7;
+}

@@ -47,7 +47,7 @@ export function creatPlot(
       }),
     );
 
-    const $COMBINE_FORM = $('<form>', { class: 'combine-gtis hide' });
+    const $COMBINE_FORM = $('<form>', { class: 'combine-gtis', hidden: true });
     $COMBINE_FORM.append(
       $('<input>', { type: 'hidden', name: 'plot_type', value: TYPE }),
     );
@@ -129,7 +129,7 @@ export function fetchGraphPlots(refresh = false, event) {
       // Clear both obs-info and plots divs if refreshing
       if (refresh) {
         clearPlotRequests();
-        $('#add-obs').show();
+        $('#add-obs').prop('hidden', false);
         $('#plots').empty();
         $('#obs-info-table').empty();
         $('#remove-obs').empty();
@@ -191,25 +191,12 @@ export function fetchGraphPlots(refresh = false, event) {
                 $notification = $('<div>', {
                   id: 'screening-notification',
                   class: 'screening-notification',
-                  css: {
-                    position: 'fixed',
-                    bottom: '20px',
-                    right: '20px',
-                    padding: '15px 20px',
-                    background: allFailed ? '#d9534f' : '#f0ad4e',  // Red if all failed, orange otherwise
-                    color: '#fff',
-                    borderRadius: '5px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
-                    zIndex: 9999,
-                    maxWidth: '400px',
-                    fontSize: '14px',
-                  }
+                  hidden: true,
                 });
                 $('body').append($notification);
-              } else {
-                // Update background color for existing notification
-                $notification.css('background', allFailed ? '#d9534f' : '#f0ad4e');
               }
+              // Red if all GTIs failed, orange otherwise
+              $notification.toggleClass('screening-notification--failed', allFailed);
 
               const title = allFailed
                 ? '<strong>⚠️ Background Screening: All GTIs Failed</strong>'
@@ -223,11 +210,11 @@ export function fetchGraphPlots(refresh = false, event) {
                 ${title}<br>
                 ${message}<br>
                 <small>See console for details</small>
-              `).fadeIn(300);
+              `).prop('hidden', false);
 
               // Auto-hide after longer duration if all failed (users need to read the warning)
               setTimeout(() => {
-                $notification.fadeOut(500);
+                $notification.prop('hidden', true);
               }, allFailed ? 8000 : 5000);
         }
 
@@ -336,8 +323,8 @@ export function removePlots(response, removeButton) {
 
   // Hide the table and add observation button
   if ($('#obs-info-table').find('tr').length <= 1) {
-    $('#obs-info').hide();
-    $('#add-obs').hide();
+    $('#obs-info').prop('hidden', true);
+    $('#add-obs').prop('hidden', true);
   }
 
   // Remove the remove button itself
@@ -359,7 +346,8 @@ export function updateCombineButtonVisibility(plotType) {
       obsIds.add(this.id.replace(`${plotType}-`, ''));
     });
 
-  $(`.combine-gtis:has(input[name="plot_type"][value="${plotType}"])`).toggle(
-    obsIds.size >= 2,
+  $(`.combine-gtis:has(input[name="plot_type"][value="${plotType}"])`).prop(
+    'hidden',
+    obsIds.size < 2,
   );
 }

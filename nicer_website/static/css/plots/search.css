@@ -1,0 +1,25 @@
+/* Autocomplete and quality dropdowns in the plots search form (utils.js, dropdowns.js). */
+
+.dropdown,
+.dropdown__field,
+.dropdown__content,
+.dropdown__option {
+  width: 100%;
+}
+
+.dropdown__content {
+  position: absolute;
+  z-index: 1;
+}
+
+.dropdown__option {
+  display: none;
+  padding: 6px;
+  font-size: var(--minor-font-size);
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.dropdown__content.is-open .dropdown__option {
+  display: block;
+}

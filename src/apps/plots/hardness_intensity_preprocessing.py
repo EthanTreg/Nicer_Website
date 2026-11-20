@@ -75,8 +75,8 @@ def process_lc_file(filename: str) -> Tuple[ndarray, ndarray, ndarray, ndarray]:
     """
     lc_data: ndarray = read_lc_file(filename)
 
-    time: ndarray = lc_data[:, 0] / 8  # to seconds
-    band1: ndarray = lc_data[:, 1]  # 0.3-2 keV
+    time: ndarray = lc_data[:, 0]  # relative time in seconds
+    band1: ndarray = lc_data[:, 1]  # 1-2 keV
     band2: ndarray = lc_data[:, 2]  # 2-4 keV
     band3: ndarray = lc_data[:, 3]  # 4-6 keV
     band4: ndarray = lc_data[:, 4]  # 6-12 keV
@@ -173,7 +173,7 @@ def get_hid_data_and_plot(
                     time_bin_width = detected_width
 
             if time_bin_width is None:
-                time_bin_width = 1.0 # / 8.0  # TODO: already being divided by 8 when getting time
+                time_bin_width = 1.0
 
         mask: ndarray = (hardness > 0) & (intensity > 0) & ~np.isnan(hardness) & \
                         ~np.isnan(intensity)

@@ -10,7 +10,6 @@ class PerformanceOptimizer {
   init() {
     this.optimizeImages();
     this.setupLazyLoading();
-    this.preloadCriticalResources();
     this.setupServiceWorker();
     this.monitorPerformance();
   }
@@ -40,7 +39,8 @@ class PerformanceOptimizer {
             if (element.tagName === 'IMG') {
               element.src = src;
             } else if (element.tagName === 'DIV') {
-              element.style.backgroundImage = `url(${src})`;
+              element.style.setProperty('--lazy-background', `url(${src})`);
+              element.classList.add('lazy-background');
             }
 
             element.removeAttribute('data-lazy');
@@ -51,30 +51,6 @@ class PerformanceOptimizer {
 
       lazyElements.forEach((el) => lazyObserver.observe(el));
     }
-  }
-
-  preloadCriticalResources() {
-    // Preload critical fonts and CSS
-    const criticalResources = [
-      {
-        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap',
-        as: 'style',
-      },
-      { href: '/static/css/main.css', as: 'style' },
-    ];
-
-    criticalResources.forEach((resource) => {
-      const link = document.createElement('link');
-      link.rel = 'preload';
-      link.href = resource.href;
-      link.as = resource.as;
-      if (resource.as === 'style') {
-        link.onload = () => {
-          link.rel = 'stylesheet';
-        };
-      }
-      document.head.appendChild(link);
-    });
   }
 
   setupServiceWorker() {

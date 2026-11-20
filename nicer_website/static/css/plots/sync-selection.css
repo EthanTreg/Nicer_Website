@@ -1,0 +1,35 @@
+/* Indicators for synchronised selection across plots (syncSelection.js). */
+
+.sync-selection {
+  position: relative;
+}
+
+.sync-selection::before {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 100;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: white;
+  pointer-events: none;
+  border-radius: 4px;
+}
+
+.sync-selection--target {
+  border: 2px solid rgb(65 135 245 / 60%);
+}
+
+.sync-selection--target::before {
+  content: 'Synchronized Selection Active';
+  background-color: rgb(65 135 245 / 80%);
+}
+
+.sync-selection--source {
+  border: 2px solid rgb(65 245 135 / 60%);
+}
+
+.sync-selection--source::before {
+  content: 'Selection Source';
+  background-color: rgb(65 245 135 / 80%);
+}

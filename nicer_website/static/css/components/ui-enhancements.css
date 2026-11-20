@@ -1,0 +1,132 @@
+/* Shared UI effects from ui-enhancements.js: ripples, button states, tooltips, notifications. */
+
+.btn:hover,
+button:hover {
+  transform: translateY(-2px);
+}
+
+/* Ripple: JS sets --ripple-size, --ripple-x and --ripple-y from the click position. */
+.has-ripple {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple {
+  position: absolute;
+  top: var(--ripple-y);
+  left: var(--ripple-x);
+  width: var(--ripple-size);
+  height: var(--ripple-size);
+  pointer-events: none;
+  background: rgb(255 255 255 / 30%);
+  border-radius: 50%;
+  transform: scale(0);
+  animation: ripple 0.6s linear;
+}
+
+@keyframes ripple {
+  to {
+    opacity: 0;
+    transform: scale(4);
+  }
+}
+
+/* Keeps a button's width fixed while its label is swapped for a spinner. */
+.is-loading {
+  width: var(--loading-width);
+}
+
+.fade-in {
+  animation: fade-in-up 0.6s ease-out forwards;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Tooltip: JS sets --tooltip-x and --tooltip-y from the target's position. */
+.tooltip {
+  position: absolute;
+  top: var(--tooltip-y, 0);
+  left: var(--tooltip-x, 0);
+  z-index: 1000;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  color: white;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgb(0 0 0 / 80%);
+  border-radius: 0.5rem;
+  opacity: 0;
+  transition: all 0.2s ease;
+  transform: translateY(10px);
+}
+
+.tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.notification {
+  --notification-color: #3b82f6;
+
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10000;
+  max-width: 400px;
+  padding: 1rem 1.5rem;
+  background: white;
+  border-left: 4px solid var(--notification-color);
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 10%);
+  transition: transform 0.3s ease;
+  transform: translateX(100%);
+}
+
+.notification.is-visible {
+  transform: translateX(0);
+}
+
+.notification--success {
+  --notification-color: #10b981;
+}
+
+.notification--error {
+  --notification-color: #ef4444;
+}
+
+.notification--warning {
+  --notification-color: #f59e0b;
+}
+
+.notification__content {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.notification__close {
+  margin-left: auto;
+  color: #6b7280;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.notification__close:hover {
+  color: #374151;
+}
+
+/* Background images lazy-loaded by performance.js, which sets --lazy-background. */
+.lazy-background {
+  background-image: var(--lazy-background);
+}

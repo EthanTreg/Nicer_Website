@@ -3,7 +3,7 @@
  * Provides offline functionality and caching
  */
 
-const CACHE_NAME = 'nicer-website-v1';
+const CACHE_NAME = 'nicer-website-v2';
 const urlsToCache = [
   '/',
   '/static/css/main.css',

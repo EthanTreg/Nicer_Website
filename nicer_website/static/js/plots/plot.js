@@ -385,13 +385,13 @@ function bindSearchControls() {
   });
 
   Object.entries(TOGGLE_BUTTONS).forEach(([button, target]) => {
-    $(button).on('click', () => $(target).toggle());
+    $(button).on('click', () => $(target).prop('hidden', (_, hidden) => !hidden));
   });
 
   $('#search-type').on('change', function () {
     const isObsSearch = $(this).val() === 'true';
-    $('#obs-id-dropdown').toggle(isObsSearch);
-    $('#source-name-dropdown').toggle(!isObsSearch);
+    $('#obs-id-dropdown').prop('hidden', !isObsSearch);
+    $('#source-name-dropdown').prop('hidden', isObsSearch);
   });
 
   $('.change-quality').on('click', function () {
@@ -412,8 +412,8 @@ function bindSearchControls() {
  */
 function handleGtiCheckboxChange() {
   const $table = $(this).closest('table');
-  const hasChecked = $table.find('.gti-checkbox:checked').length > 0;
-  $table.siblings('.selected-gti-actions').toggle(hasChecked);
+  const hasChecked = $table.find('.gti-table__checkbox:checked').length > 0;
+  $table.siblings('.selected-gti-actions').prop('hidden', !hasChecked);
 }
 
 /**
@@ -425,7 +425,7 @@ function handleGtiCheckboxChange() {
 function bindGtiHandlers() {
   $(document).on('submit', '.fetch-gti', (event) => fetchGTIPlot(event));
   $(document).on('submit', '.combine-gtis', (event) => combineAndPlotGTIs(event));
-  $(document).on('change', '.gti-checkbox', handleGtiCheckboxChange);
+  $(document).on('change', '.gti-table__checkbox', handleGtiCheckboxChange);
 }
 
 // ---------------------------------------------------------------------------
@@ -476,7 +476,7 @@ function handleDownloadSelectedGtis() {
   const $table = $(this).closest('.obs-info-container').find('table');
   const obsId = $table.find('tr:first').data('obs-id');
   const selectedGtis = $table
-    .find('.gti-checkbox:checked')
+    .find('.gti-table__checkbox:checked')
     .map(function () {
       return String($(this).closest('tr').data('gti')).replace('GTI', '');
     })

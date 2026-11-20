@@ -1,0 +1,182 @@
+/* Plot-type selection popup for selected GTIs (showGTIPlotSelectionPopup in gtiPlots.js). */
+
+.gti-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background-color: rgb(0 0 0 / 50%);
+  animation: gti-popup-fade-in 0.3s ease-out;
+}
+
+@keyframes gti-popup-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gti-popup-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gti-popup__content {
+  position: relative;
+  width: 90%;
+  max-width: 500px;
+  padding: 0;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 20%);
+  animation: gti-popup-slide-in 0.3s ease-out;
+}
+
+.gti-popup__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  font-size: 18px;
+  font-weight: bold;
+  color: white;
+  background-color: #505050;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.gti-popup__close {
+  padding: 0;
+  margin: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: white;
+  cursor: pointer;
+  background: none;
+  border: none;
+  transition: transform 0.2s;
+}
+
+.gti-popup__close:hover {
+  transform: scale(1.2);
+}
+
+.gti-popup__form {
+  padding: 20px;
+  background-color: #f5f5f5;
+  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+.gti-popup__option {
+  display: flex;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.gti-popup__option .gti-popup__checkbox {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+}
+
+.gti-popup__option-label {
+  font-size: 16px;
+  color: #333;
+  cursor: pointer;
+}
+
+.gti-popup__submit {
+  width: 100%;
+  padding: 10px 20px;
+  margin-top: 10px;
+  font-size: 16px;
+  color: white;
+  cursor: pointer;
+  background-color: #666;
+  border: none;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.gti-popup__submit:hover {
+  background-color: #555;
+}
+
+.gti-popup__screening {
+  padding-top: 15px;
+  margin-top: 15px;
+  border-top: 1px solid #ddd;
+}
+
+.gti-popup__screening-toggle {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.gti-popup__screening-toggle .gti-popup__checkbox {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+}
+
+.gti-popup__screening-label {
+  font-size: 14px;
+  font-weight: bold;
+  color: #333;
+  cursor: pointer;
+}
+
+.gti-popup__screening-options {
+  padding: 10px;
+  margin-top: 10px;
+  background: #e9e9e9;
+  border-radius: 4px;
+}
+
+.gti-popup__screening-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.gti-popup__screening-row-label {
+  min-width: 120px;
+  font-size: 12px;
+}
+
+.gti-popup__screening-input {
+  width: 70px;
+  padding: 4px 6px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+}
+
+.gti-popup__screening-info {
+  margin-top: 8px;
+  font-size: 11px;
+  font-style: italic;
+  color: #666;
+}
+
+.gti-popup.is-open {
+  display: flex;
+}

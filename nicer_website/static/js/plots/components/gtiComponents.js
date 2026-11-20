@@ -115,16 +115,13 @@ export function GTISelection(maxGTI, obsId, plotType, defaultBinning = 1) {
     );
   }
 
-  const $CONTROLS_CONTAINER = $('<div>', {
-    style:
-      'display: flex; align-items: center; justify-content: center; margin-top: 5px; gap: 5px;',
-  });
+  const $CONTROLS_CONTAINER = $('<div>', { class: 'binning-controls' });
 
   const $BINNING_LABEL = $('<label>', {
     for: `${cleanPlotType}-min-input`,
     text: `${binningLabel}:`,
     title: binningDescription,
-    style: 'margin-bottom: 0;',
+    class: 'binning-controls__label',
   });
 
   const $MIN_INPUT = $('<input>', {
@@ -134,7 +131,7 @@ export function GTISelection(maxGTI, obsId, plotType, defaultBinning = 1) {
     step: displayMultiplier,
     value: initialDisplayValue,
     title: binningDescription,
-    style: 'width: 80px; padding: 2px 5px;',
+    class: 'binning-controls__input',
   });
 
   const $UNIT_LABEL = $('<span>', {
@@ -165,9 +162,9 @@ export function GTISelection(maxGTI, obsId, plotType, defaultBinning = 1) {
       setGTICrossLinking(crossLinkEnabled);
 
       if (crossLinkEnabled) {
-        $(this).addClass('active').text('GTI Cross-Linking Active');
+        $(this).addClass('is-active').text('GTI Cross-Linking Active');
       } else {
-        $(this).removeClass('active').text('Enable GTI Cross-Linking');
+        $(this).removeClass('is-active').text('Enable GTI Cross-Linking');
       }
     });
   }

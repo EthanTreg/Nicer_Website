@@ -86,9 +86,9 @@
           laboratory.
         </p>
         <div style="display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap">
-          {% url 'mission_details' as mission_details_url %}
+          {% url 'pages:mission' as mission_details_url %}
           <a href="{{ mission_details_url }}" class="btn btn-primary">Mission Details</a>
-          {% url 'science_details' as science_details_url %}
+          {% url 'pages:science' as science_details_url %}
           <a href="{{ science_details_url }}" class="btn btn-outline">Science Goals</a>
         </div>
       </div>

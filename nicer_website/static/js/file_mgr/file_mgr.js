@@ -47,7 +47,7 @@ function addItem(item) {
   if (!$(`#${item.type}s`).length) {
     $('#contents').append(
       $(
-        `<div class="column">
+        `<div class="column file-browser__column">
           <h2>${item.type == 'dir' ? 'Directories' : 'Files'}</h2>
           <ul id="${item.type}s"></ul>
         </div>`,

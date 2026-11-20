@@ -20,155 +20,7 @@ export class StatusBar {
   }
 
   init() {
-    this.addStatusBarStyles();
     this.createStatusBar();
-  }
-
-  addStatusBarStyles() {
-    if (document.getElementById('status-bar-styles')) return;
-
-    const styles = `
-      .status-bar {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 9999;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        max-width: 350px;
-        opacity: 0;
-        transform: translateX(100%);
-        transition: all 0.3s ease-in-out;
-      }
-
-      .status-bar.visible {
-        opacity: 1;
-        transform: translateX(0);
-      }
-
-      .status-operation {
-        background: white;
-        border: 1px solid #e0e0e0;
-        border-radius: 6px;
-        padding: 12px 16px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 14px;
-        line-height: 1.4;
-        transition: all 0.3s ease;
-        position: relative;
-        overflow: hidden;
-      }
-
-      .status-operation.completed {
-        border-color: #4caf50;
-        background: #f8fff8;
-      }
-
-      .status-operation.error {
-        border-color: #f44336;
-        background: #fff8f8;
-      }
-
-      .status-operation.removing {
-        opacity: 0;
-        transform: translateX(100%);
-        margin-bottom: -60px;
-      }
-
-      .status-spinner {
-        width: 16px;
-        height: 16px;
-        border: 2px solid #f0f0f0;
-        border-top: 2px solid #666;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-        flex-shrink: 0;
-      }
-
-      .status-icon {
-        width: 16px;
-        height: 16px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-        font-size: 12px;
-        flex-shrink: 0;
-      }
-
-      .status-icon.success {
-        color: #4caf50;
-      }
-
-      .status-icon.error {
-        color: #f44336;
-      }
-
-      .status-message {
-        flex: 1;
-        color: #333;
-        font-weight: 400;
-      }
-
-      .status-close {
-        position: absolute;
-        top: 4px;
-        right: 4px;
-        background: none;
-        border: none;
-        color: #999;
-        font-size: 14px;
-        cursor: pointer;
-        padding: 2px 4px;
-        border-radius: 2px;
-        opacity: 0;
-        transition: opacity 0.2s;
-        line-height: 1;
-      }
-
-      .status-operation:hover .status-close {
-        opacity: 1;
-      }
-
-      .status-close:hover {
-        background: #f0f0f0;
-        color: #666;
-      }
-
-      @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-      }
-
-      /* Ensure status bar is above other content */
-      .status-bar {
-        z-index: 10000;
-      }
-
-      /* Responsive adjustments */
-      @media (max-width: 768px) {
-        .status-bar {
-          top: 10px;
-          right: 10px;
-          left: 10px;
-          max-width: none;
-        }
-        
-        .status-operation {
-          padding: 10px 12px;
-          font-size: 13px;
-        }
-      }
-    `;
-
-    const styleElement = document.createElement('style');
-    styleElement.id = 'status-bar-styles';
-    styleElement.textContent = styles;
-    document.head.appendChild(styleElement);
   }
 
   createStatusBar() {
@@ -236,7 +88,7 @@ export class StatusBar {
     // Add removing animation to the operation element
     const operationEl = this.container.find(`[data-operation-id="${id}"]`);
     if (operationEl.length) {
-      operationEl.addClass('removing');
+      operationEl.addClass('is-removing');
       
       // Remove after animation completes
       setTimeout(() => {
@@ -263,7 +115,7 @@ export class StatusBar {
     if (!this.container) return;
 
     // Remove operations that are not in the removing state
-    this.container.find('.status-operation:not(.removing)').remove();
+    this.container.find('.status-bar__operation:not(.is-removing)').remove();
 
     // Add current operations
     this.operations.forEach(operation => {
@@ -274,37 +126,37 @@ export class StatusBar {
 
   createOperationElement(operation) {
     const element = $('<div>', {
-      class: `status-operation ${operation.status}`,
+      class: `status-bar__operation status-bar__operation--${operation.status}`,
       'data-operation-id': operation.id
     });
 
     let icon;
     switch (operation.status) {
       case 'loading':
-        icon = $('<div>', { class: 'status-spinner' });
+        icon = $('<div>', { class: 'status-bar__spinner' });
         break;
       case 'completed':
         icon = $('<div>', { 
-          class: 'status-icon success',
+          class: 'status-bar__icon status-bar__icon--success',
           html: '✓'
         });
         break;
       case 'error':
         icon = $('<div>', { 
-          class: 'status-icon error',
+          class: 'status-bar__icon status-bar__icon--error',
           html: '✗'
         });
         break;
     }
 
     const message = $('<div>', {
-      class: 'status-message',
+      class: 'status-bar__message',
       text: operation.message
     });
 
     // Add close button for manual dismissal
     const closeButton = $('<button>', {
-      class: 'status-close',
+      class: 'status-bar__close',
       html: '×',
       title: 'Dismiss'
     });
@@ -321,13 +173,13 @@ export class StatusBar {
   show() {
     if (!this.container) return;
     
-    this.container.addClass('visible');
+    this.container.addClass('is-visible');
   }
 
   hide() {
     if (!this.container) return;
     
-    this.container.removeClass('visible');
+    this.container.removeClass('is-visible');
   }
 
   clear() {

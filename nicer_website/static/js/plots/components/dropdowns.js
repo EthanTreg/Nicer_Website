@@ -8,13 +8,17 @@ import { fetchPartialObs } from "../service.js";
  * and container for options
  */
 export function addOption(value, $container) {
-  const $OPTION = $('<button>', { type: 'button', text: value });
-
-  $OPTION.on('click', () => {
-    $container.find('.dropdown-field').val(value);
+  const $OPTION = $('<button>', {
+    type: 'button',
+    class: 'dropdown__option',
+    text: value,
   });
 
-  $container.find('.dropdown-content').append($OPTION);
+  $OPTION.on('click', () => {
+    $container.find('.dropdown__field').val(value);
+  });
+
+  $container.find('.dropdown__content').append($OPTION);
 }
 
 /**
@@ -33,7 +37,7 @@ export function loadPartialObs(
     partial,
     $container) {
   fetchPartialObs(obsSearch, partial).then((data) => {
-    $container.find('.dropdown-content').html('');
+    $container.find('.dropdown__content').html('');
 
     if (data.error || !data.suggestions) return;
 

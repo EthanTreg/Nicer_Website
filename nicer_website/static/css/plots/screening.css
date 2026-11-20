@@ -1,0 +1,79 @@
+/* Background-screening flags on GTI table rows (flagScreenedGTIs in gtiPlots.js). */
+
+.gti-table__row--screening-failed {
+  position: relative;
+  background-color: rgb(217 83 79 / 15%) !important;
+}
+
+.gti-table__row--screening-failed .data-table__cell:first-child::after {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #d9534f;
+  cursor: help;
+  content: '⚠';
+}
+
+.gti-table__row--screening-failed .gti-table__checkbox {
+  opacity: 0.5;
+}
+
+.screening-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: middle;
+  border-radius: 3px;
+}
+
+.screening-badge--failed {
+  color: #fff;
+  background-color: #d9534f;
+}
+
+.screening-badge--passed {
+  color: #fff;
+  background-color: #5cb85c;
+}
+
+/* Warning shown above a plot when every GTI failed screening. */
+.screening-warning {
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #fff;
+  background: #d9534f;
+  border-radius: 4px;
+}
+
+/* Toast summarising screening results (graph.js and gtiPlots.js). */
+.screening-notification {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 9999;
+  max-width: 400px;
+  padding: 15px 20px;
+  font-size: 14px;
+  color: #000;
+  background: #f0ad4e;
+  border-radius: 5px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 20%);
+  animation: screening-notification-in 0.3s ease-out;
+}
+
+.screening-notification--failed {
+  color: #fff;
+  background: #d9534f;
+}
+
+@keyframes screening-notification-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

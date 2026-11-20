@@ -69,7 +69,7 @@ const OBSERVATION_TABLE_HEADERS = [
   'Action',
 ];
 
-const CELL_STYLE = 'padding: 8px 12px; border-bottom: 1px solid #ddd;';
+const CELL_CLASS = 'data-table__cell data-table__cell--compact';
 
 // Plot types offered in the plot-selection popup. Kept as a single source of
 // truth so the popup checkboxes and the request logic can't drift apart.
@@ -106,7 +106,7 @@ function appendCells(
   ) {
   keys.forEach((key, idx) => {
     $row
-      .append(`<td>${formatValue(getValue(source, key), precision[idx])}</td>`);
+      .append(`<td class="data-table__cell">${formatValue(getValue(source, key), precision[idx])}</td>`);
   });
 }
 
@@ -127,24 +127,22 @@ function groupByObsID(info) {
 }
 
 /**
- * Create a DOM element with an optional class name, inline style string,
- * text content, and extra attributes in one call.
+ * Create a DOM element with an optional class name, text content, and extra
+ * attributes in one call.
  *
  * @param {string} tag - Tag name to create (e.g. 'div', 'td', 'button').
  * @param {Object} [options={}] - Element options.
  * @param {string} [options.className] - Value to assign to `className`.
- * @param {string} [options.style] - Inline CSS text to assign to `style.cssText`.
  * @param {string} [options.text] - Value to assign to `textContent`.
  * @param {Object.<string, string>} [options.attrs] - Extra attributes to set via `setAttribute`.
  * @returns {HTMLElement} The constructed, not-yet-attached element.
  */
 function createElement(
   tag,
-  { className, style, text, attrs } = {},
+  { className, text, attrs } = {},
   ) {
   const el = document.createElement(tag);
   if (className) el.className = className;
-  if (style) el.style.cssText = style;
   if (text !== undefined) el.textContent = text;
   if (attrs) Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
   return el;
@@ -167,7 +165,7 @@ function createDataCell(value, decimals) {
   } else {
     text = value || 'N/A';
   }
-  return createElement('td', { style: CELL_STYLE, text });
+  return createElement('td', { className: CELL_CLASS, text });
 }
 
 /**
@@ -180,15 +178,14 @@ function createDataCell(value, decimals) {
  * @returns {HTMLElement} The constructed `<td>` action cell containing the button.
  */
 function createActionCell(obsId, container) {
-  const cell = createElement('td', { style: CELL_STYLE });
+  const cell = createElement('td', { className: CELL_CLASS });
   const button = createElement('button', {
-    className: 'select-observation-btn',
-    style: 'padding: 4px 8px; border-radius: 4px; border: 1px solid #ccc; cursor: pointer;',
+    className: 'select-observation-button',
     text: 'Select',
   });
   button.addEventListener('click', () => {
-    $('#obs-id-dropdown').show();
-    $('#source-name-dropdown').hide();
+    $('#obs-id-dropdown').prop('hidden', false);
+    $('#source-name-dropdown').prop('hidden', true);
     $('#observation-search').val(obsId);
     $('#search-type').val('obsId').change();
     container.remove();
@@ -220,30 +217,30 @@ function formatPlotTypeLabel(plotType) {
  * @returns {jQuery} The constructed `<td>` jQuery element.
  */
 function buildObsActionsCell(obsId) {
-  const $cell = $('<td>');
-  const $container = $('<div class="actions-container">');
+  const $cell = $('<td class="data-table__cell">');
+  const $container = $('<div class="obs-actions">');
 
   const $showGti = createIconButton(
-    'btn btn-primary btn-sm toggle-details',
-    'fas fa-eye',
+    'btn btn-primary btn-sm obs-actions__button toggle-details',
+    'fas fa-eye obs-actions__icon',
     'Show GTIs',
     { 'obs-id': obsId },
   );
   $showGti.on('click', function (e) {
     e.preventDefault();
-    const $detailsRow = $(this).closest('tr').next('.details-row');
-    const isVisible = $detailsRow.is(':visible');
+    const $detailsRow = $(this).closest('tr').next('.data-table__row--details');
+    const isVisible = !$detailsRow.prop('hidden');
     $(this).html(
       isVisible
-        ? '<i class="fas fa-eye"></i> Show GTIs'
-        : '<i class="fas fa-eye-slash"></i> Hide GTIs',
+        ? '<i class="fas fa-eye obs-actions__icon"></i> Show GTIs'
+        : '<i class="fas fa-eye-slash obs-actions__icon"></i> Hide GTIs',
     );
-    $detailsRow.toggle();
+    $detailsRow.prop('hidden', isVisible);
   });
 
   const $plot = createIconButton(
-    'btn btn-primary btn-sm plot-button',
-    'fas fa-chart-line',
+    'btn btn-primary btn-sm obs-actions__button plot-button',
+    'fas fa-chart-line obs-actions__icon',
     'Plot',
     { 'obs-id': obsId },
   );
@@ -272,8 +269,8 @@ function buildObsActionsCell(obsId) {
   });
 
   const $download = createIconButton(
-    'btn btn-primary btn-sm download-data',
-    'fas fa-download',
+    'btn btn-primary btn-sm obs-actions__button download-data',
+    'fas fa-download obs-actions__icon',
     'Download',
     { type: 'obs', 'obs-id': obsId },
   );
@@ -290,11 +287,11 @@ function buildObsActionsCell(obsId) {
  * @param {number} obsId - The observation ID for this row.
  * @param {Array<Object>} rows - All rows (GTIs) belonging to this obsId; the
  *   first row is used as the source of ObsID-level/shared field values.
- * @returns {jQuery} The constructed `<tr class="obs-row">` jQuery element.
+ * @returns {jQuery} The constructed `<tr class="data-table__row--obs">` jQuery element.
  */
 function buildObsRow(obsId, rows) {
   const mainRow = rows[0];
-  const $row = $('<tr class="obs-row">').attr('data-obs-id', obsId);
+  const $row = $('<tr class="data-table__row data-table__row--obs">').attr('data-obs-id', obsId);
 
   appendCells($row, mainRow, OBS_ID_INFO.keys, OBS_ID_INFO.precision, (row, key) =>
     key === 'gtiCount' ? rows.filter((r) => r.gti !== undefined).length : row[key],
@@ -315,12 +312,16 @@ function buildObsRow(obsId, rows) {
  * @param {string} obsId - The observation ID this GTI belongs to.
  * @param {Object} gti - The GTI row object (expects a `gti` field at minimum,
  *   plus whichever fields are listed in `GTI_INFO.keys`).
- * @returns {jQuery} The constructed `<tr class="gti-row">` jQuery element.
+ * @returns {jQuery} The constructed `<tr class="gti-table__row">` jQuery element.
  */
 function buildGtiRow(obsId, gti) {
-  const $row = $('<tr class="gti-row">').attr('data-gti', gti.gti);
+  const $row = $('<tr class="gti-table__row">').attr('data-gti', gti.gti);
 
-  $row.append($('<td>').append('<input type="checkbox" class="gti-checkbox" checked="checked">'));
+  $row.append(
+    $('<td class="data-table__cell">').append(
+      '<input type="checkbox" class="gti-table__checkbox" checked="checked">',
+    ),
+  );
   appendCells($row, gti, GTI_INFO.keys.slice(1), GTI_INFO.precision.slice(1));
 
   return $row;
@@ -338,14 +339,14 @@ function buildGtiRow(obsId, gti) {
 function attachGtiSelectionHandlers($table, $selectAll) {
   $selectAll.on('change', function () {
     const isChecked = $(this).is(':checked');
-    $table.find('.gti-checkbox').prop('checked', isChecked).trigger('change');
+    $table.find('.gti-table__checkbox').prop('checked', isChecked).trigger('change');
   });
 
-  $table.on('change', '.gti-checkbox', function () {
-    const $form = $(this).closest('.details-row').find('.fetch-gti');
+  $table.on('change', '.gti-table__checkbox', function () {
+    const $form = $(this).closest('.data-table__row--details').find('.fetch-gti');
     const selectedGTIs = $(this)
       .closest('.gti-table')
-      .find('.gti-checkbox:checked')
+      .find('.gti-table__checkbox:checked')
       .map(function () {
         return $(this).closest('tr').attr('data-gti');
       })
@@ -368,7 +369,9 @@ function buildGtiTable(obsId, rows) {
   const $table = $('<table>', { class: 'gti-table', 'data-obs-id': obsId });
   const $header = $('<tr>');
 
-  GTI_INFO.headers.forEach((header) => $header.append($('<th>', { text: header })));
+  GTI_INFO.headers.forEach((header) => {
+    $header.append($('<th>', { class: 'data-table__heading', text: header }));
+  });
   $table.append($header);
 
   rows.filter((r) => r.gti !== undefined).forEach((gti) => {
@@ -380,7 +383,7 @@ function buildGtiTable(obsId, rows) {
     .find('th:first')
     .append($selectAll)
     .contents()
-    .wrapAll($('<label>', { class: 'checkboxes' }));
+    .wrapAll($('<label>', { class: 'checkbox-label' }));
 
   attachGtiSelectionHandlers($table, $selectAll);
   return $table;
@@ -396,23 +399,19 @@ function buildGtiTable(obsId, rows) {
  *
  * @param {string|number} obsId - The observation ID this plots row belongs to.
  * @param {number} colspan - Number of columns the plots cell should span.
- * @returns {jQuery} The constructed or existing `<tr class="plots-row">` element.
+ * @returns {jQuery} The constructed or existing `<tr class="data-table__row--plots">` element.
  */
 function ensurePlotsRow(obsId, colspan) {
-  let $plotsRow = $(`tr.plots-row[data-obs-id="${obsId}"]`);
+  let $plotsRow = $(`tr.data-table__row--plots[data-obs-id="${obsId}"]`);
   if ($plotsRow.length > 0) return $plotsRow;
 
-  $plotsRow = $('<tr>', { class: 'plots-row', 'data-obs-id': obsId });
-  const $cell = $('<td>', { colspan }).css({ padding: '12px' });
-  const $grid = $('<div>', { class: 'plots-grid' }).css({
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '16px',
-  });
+  $plotsRow = $('<tr>', { class: 'data-table__row data-table__row--plots', 'data-obs-id': obsId });
+  const $cell = $('<td>', { colspan, class: 'data-table__cell data-table__cell--plots' });
+  const $grid = $('<div>', { class: 'plots-grid' });
   $cell.append($grid);
   $plotsRow.append($cell);
 
-  $(`tr.details-row[data-obs-id="${obsId}"]`).after($plotsRow);
+  $(`tr.data-table__row--details[data-obs-id="${obsId}"]`).after($plotsRow);
   return $plotsRow;
 }
 
@@ -420,7 +419,7 @@ function ensurePlotsRow(obsId, colspan) {
  * Ensure a placeholder container exists for a given plot type within an
  * observation's plots row, ready to receive a rendered Plotly div.
  *
- * @param {jQuery} $plotsRow - The observation's `<tr class="plots-row">` element.
+ * @param {jQuery} $plotsRow - The observation's `<tr class="data-table__row--plots">` element.
  * @param {string} plotType - Kebab-case plot type identifier (e.g. 'light-curve').
  * @param {string|number} obsId - The observation ID this plot belongs to.
  * @returns {jQuery} The constructed or existing `<div id="{plotType}-{obsId}">` container.
@@ -430,10 +429,7 @@ function ensurePlotContainer($plotsRow, plotType, obsId) {
   let $container = $plotsRow.find(`#${containerId}`);
   if ($container.length > 0) return $container;
 
-  $container = $('<div>', { id: containerId, class: 'plot-container' }).css({
-    minWidth: '320px',
-    flex: '1 1 320px',
-  });
+  $container = $('<div>', { id: containerId, class: 'plot-container plots-grid__item' });
   $container.append($('<h4>', { text: formatPlotTypeLabel(plotType) }));
   $container.append($('<div>', { class: 'js-plotly-plot' }));
   $plotsRow.find('.plots-grid').append($container);
@@ -564,10 +560,10 @@ async function generatePlotsForObservation(payload) {
  *   and GOODX_5_12_RATE fields.
  * @param {HTMLElement} container - The multi-observation container, passed through
  *   to the row's Select button for removal on click.
- * @returns {HTMLElement} The constructed `<tr class="obs-row">` element.
+ * @returns {HTMLElement} The constructed `<tr class="data-table__row--obs">` element.
  */
 function buildMultiObsRow(obs, firstGTI, container) {
-  const row = createElement('tr', { className: 'obs-row' });
+  const row = createElement('tr', { className: 'data-table__row data-table__row--obs' });
   const mjdValue = parseFloat(firstGTI.TSTART_MJD_UTC);
   const dateInfo = mjdToDate(mjdValue);
 
@@ -592,17 +588,17 @@ function buildMultiObsRow(obs, firstGTI, container) {
  * @param {{obsId: string|number}} obs - The observation descriptor that failed to load.
  * @param {HTMLElement} container - The multi-observation container, passed through
  *   to the row's Select button for removal on click.
- * @returns {HTMLElement} The constructed `<tr class="obs-row">` error row element.
+ * @returns {HTMLElement} The constructed `<tr class="data-table__row--obs">` error row element.
  */
 function buildErrorRow(obs, container) {
-  const row = createElement('tr', { className: 'obs-row' });
+  const row = createElement('tr', { className: 'data-table__row data-table__row--obs' });
 
-  row.appendChild(createElement('td', { style: CELL_STYLE, text: String(obs.obsId) }));
-  row.appendChild(createElement('td', { style: CELL_STYLE, text: 'N/A' }));
-  row.appendChild(createElement('td', { style: CELL_STYLE, text: 'N/A' }));
+  row.appendChild(createElement('td', { className: CELL_CLASS, text: String(obs.obsId) }));
+  row.appendChild(createElement('td', { className: CELL_CLASS, text: 'N/A' }));
+  row.appendChild(createElement('td', { className: CELL_CLASS, text: 'N/A' }));
   row.appendChild(
     createElement('td', {
-      style: CELL_STYLE,
+      className: CELL_CLASS,
       text: 'Error loading observation details',
       attrs: { colspan: '4' },
     }),
@@ -738,7 +734,7 @@ function buildGtiForm(obsId, gtis) {
     $('<input>', { name: 'gti-query', type: 'hidden', value: gtis.join(',') }),
     $('<input>', { name: 'plot_type', type: 'hidden', value: 'spectrum' }),
     $('<input>', { name: 'obs-id', type: 'hidden', value: obsId }),
-    $('<button>', { class: 'graph-selected-gtis hide', text: 'Graph Selected GTIs', type: 'submit' }),
+    $('<button>', { class: 'graph-selected-gtis', text: 'Graph Selected GTIs', type: 'submit', hidden: true }),
   );
 
   attachGtiFormSubmitHandler($form);
@@ -746,18 +742,22 @@ function buildGtiForm(obsId, gtis) {
 }
 
 /**
- * Build the hidden `<tr class="details-row">` that holds an ObsID's GTI
+ * Build the hidden `<tr class="data-table__row--details">` that holds an ObsID's GTI
  * table and selection form.
  *
  * @param {string} obsId - The observation ID this details row belongs to.
  * @param {Array<Object>} rows - All rows (GTIs) belonging to this obsId.
  * @param {number} colspan - Number of columns the details cell should span,
  *   matching the width of the outer ObsID table.
- * @returns {jQuery} The constructed `<tr class="details-row">` jQuery element.
+ * @returns {jQuery} The constructed `<tr class="data-table__row--details">` jQuery element.
  */
 function buildDetailsRow(obsId, rows, colspan) {
-  const $detailsRow = $('<tr>', { class: 'details-row', style: 'display: none', 'data-obs-id': obsId });
-  const $detailsCell = $('<td>', { colspan });
+  const $detailsRow = $('<tr>', {
+    class: 'data-table__row data-table__row--details',
+    hidden: true,
+    'data-obs-id': obsId,
+  });
+  const $detailsCell = $('<td>', { colspan, class: 'data-table__cell' });
 
   $detailsCell.append(
     buildGtiTable(obsId, rows),
@@ -782,7 +782,7 @@ function ensureTableHeader($table) {
   if ($table.find('th').length > 0) return;
   const $header = $('<tr>');
   [...OBS_ID_INFO.headers, ...SHARED_INFO.headers, 'Actions'].forEach((header) => {
-    $header.append(`<th>${header}</th>`);
+    $header.append(`<th class="data-table__heading">${header}</th>`);
   });
   $table.append($header);
 }
@@ -796,14 +796,17 @@ function ensureTableHeader($table) {
  *   (to swap in for the loading placeholder) and the `<tbody>` to append rows to.
  */
 function buildObservationsTableSkeleton() {
-  const wrapper = createElement('div', { className: 'info-table multiple-observations-table' });
-  const table = createElement('table', { className: 'info-table' });
+  const wrapper = createElement('div', { className: 'data-table data-table--sources' });
+  const table = createElement('table', { className: 'data-table' });
   const thead = createElement('thead');
   const tbody = createElement('tbody');
 
   const headerRow = createElement('tr');
   OBSERVATION_TABLE_HEADERS.forEach((headerText) => {
-    headerRow.appendChild(createElement('th', { style: 'padding: 8px 12px;', text: headerText }));
+    headerRow.appendChild(createElement('th', {
+      className: 'data-table__heading data-table__heading--compact',
+      text: headerText,
+    }));
   });
   thead.appendChild(headerRow);
 
@@ -843,10 +846,10 @@ export function displayInfo(info) {
       OBS_ID_INFO.headers.length + SHARED_INFO.headers.length + 1);
 
     const $existingRow = $obsTable.find(
-      `tr.obs-row[data-obs-id="${obsId}"]`);
+      `tr.data-table__row--obs[data-obs-id="${obsId}"]`);
 
     if ($existingRow.length > 0) {
-      $existingRow.next('.details-row').remove(); // drop stale GTI table before replacing
+      $existingRow.next('.data-table__row--details').remove(); // drop stale GTI table before replacing
       $existingRow.replaceWith($obsRow);
       $obsRow.after($detailsRow);
     } else {
@@ -854,7 +857,7 @@ export function displayInfo(info) {
     }
   });
 
-  $container.show();
+  $container.prop('hidden', false);
   MathJax.typeset();
 
   return $container;
@@ -879,7 +882,6 @@ export function handleMultipleObservations(observations, sourceName) {
 
   const tablesGrid = createElement('div', {
     className: 'tables-grid',
-    style: 'display: flex; flex-direction: column; gap: 20px; margin: 20px 0;',
   });
 
   const sourceSummaryPlaceholder = createElement('div', {
@@ -925,11 +927,11 @@ async function fetchSourceSummary(observations) {
   startOperation(operationId, 'Loading source summary for ' + observations.length + ' observation(s)...');
 
   const $container = $('<div class="source-summary-container">');
-  const $table = $('<table class="info-table source-summary-table">');
+  const $table = $('<table class="data-table data-table--summary">');
 
   const $header = $('<tr>');
   ['Property', 'Value'].forEach((text) => {
-    const $th = $('<th>');
+    const $th = $('<th class="data-table__heading">');
     $th.text(text);
     $header.append($th);
   });
@@ -1073,8 +1075,8 @@ async function fetchSourceSummary(observations) {
 
     Object.entries(summary).forEach(([property, value]) => {
       const $row = $('<tr>');
-      $row.append($(`<td class="property-cell">${property}</td>`));
-      $row.append($(`<td class="value-cell">${value}</td>`));
+      $row.append($(`<td class="data-table__cell">${property}</td>`));
+      $row.append($(`<td class="data-table__cell">${value}</td>`));
       $table.append($row);
     });
 

@@ -7,12 +7,12 @@
 function dropdownFocus(field, content) {
   field.addEventListener('blur', () => {
     setTimeout(() => {
-      content.classList.remove('show');
+      content.classList.remove('is-open');
     }, 200);
   });
 
   field.addEventListener('focus', () => {
-    content.classList.add('show');
+    content.classList.add('is-open');
   });
 }
 
@@ -50,9 +50,9 @@ export function dropdowns() {
   const DROPDOWNS = document.getElementsByClassName('dropdown');
 
   for (const DROPDOWN of DROPDOWNS) {
-    const DROPDOWN_FIELD = DROPDOWN.getElementsByClassName('dropdown-field')[0];
+    const DROPDOWN_FIELD = DROPDOWN.getElementsByClassName('dropdown__field')[0];
     const DROPDOWN_CONTENT =
-      DROPDOWN.getElementsByClassName('dropdown-content')[0];
+      DROPDOWN.getElementsByClassName('dropdown__content')[0];
 
     dropdownFocus(DROPDOWN_FIELD, DROPDOWN_CONTENT);
   }

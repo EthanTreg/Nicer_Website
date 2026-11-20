@@ -9,7 +9,7 @@
   {% with file.path|add:file.name as file_path %}
   <image
     alt="No Image"
-    class="responsive"
+    class="file-view__image"
     onError="this.onerror=null; this.remove()"
     src="{% static 'nicer_data/'|add:file_path %}"
   />

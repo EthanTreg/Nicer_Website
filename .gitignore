@@ -6,6 +6,7 @@
 /nicer_website/static/*
 !/nicer_website/static/js
 !/nicer_website/static/css
+!/nicer_website/static/images
 /data/
 **/__pycache__
 **/*[Tt][Ee][Ss][Tt]*

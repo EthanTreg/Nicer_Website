@@ -1,0 +1,13 @@
+[project]
+name = "nicer-website"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "astropy>=8.0.2",
+    "django>=6.1.2",
+    "numpy>=2.5.4",
+    "pandas>=3.1.0",
+    "plotly>=7.1.0",
+    "psycopg2-binary>=2.9.13",
+    "python-decouple>=3.8",
+]
