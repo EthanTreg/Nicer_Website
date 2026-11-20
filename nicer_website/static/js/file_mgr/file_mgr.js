@@ -33,8 +33,8 @@ function height() {
  * @param {string} [item.path] - Optional path prefix for the entry.
  */
 function addItem(item) {
-  const $LIST_Element = $('<li></li>');
-  const $ITEM_ELEMENT = $('<a></a>');
+  const $LIST_Element = $('<li class="archive-columns__item"></li>');
+  const $ITEM_ELEMENT = $('<a class="archive-columns__link"></a>');
   const ITEM_TEXT = document.createTextNode(item.name);
   const PATH_CATEGORY = item.type == 'file' ? FILE_PATH : DIRECTORY_PATH;
   const RELATIVE_PATH =
@@ -47,9 +47,11 @@ function addItem(item) {
   if (!$(`#${item.type}s`).length) {
     $('#contents').append(
       $(
-        `<div class="column file-browser__column">
-          <h2>${item.type == 'dir' ? 'Directories' : 'Files'}</h2>
-          <ul id="${item.type}s"></ul>
+        `<div class="archive-columns__column">
+          <h2 class="about-heading archive-columns__title">
+            ${item.type == 'dir' ? 'Directories' : 'Files'}
+          </h2>
+          <ul class="archive-columns__list" id="${item.type}s"></ul>
         </div>`,
       ),
     );
@@ -85,7 +87,9 @@ function loadData() {
     })
     .then(() => {
       if (!items_added && !$('#dirs').length && !$('#files').length) {
-        $('#contents').append('<div>Empty Directory</div>');
+        $('#contents').append(
+          '<p class="about-text archive-columns__empty">Empty Directory</p>',
+        );
       }
     });
 }
@@ -97,7 +101,7 @@ function loadData() {
  * Uses global `CURRENT_DIR`.
  */
 function setCurrentDir() {
-  const $HEADING_ELEMENT = $('<h1></h1>');
+  const $HEADING_ELEMENT = $('<h1 class="about-title archive-intro__title"></h1>');
   const HEADING_TEXT = document.createTextNode(
     CURRENT_DIR == ROOT ? 'Root' : CURRENT_DIR,
   );

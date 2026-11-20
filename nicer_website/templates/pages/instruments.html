@@ -1,14 +1,46 @@
-{% extends "base.html" %} {% block title %}Instruments - NASA NICER Data Platform{% endblock %}
+{% extends 'base.html' %} {% load static %}
+
+{% block title %}Instruments - NASA NICER Data Platform{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/pages/editorial.css' %}" />
+{% endblock %}
+
 {% block content %}
-<!-- Hero Section -->
-<section class="hero">
-  <div class="container">
-    <div class="hero-content">
-      <h1>NASA NICER Instruments</h1>
-      <p class="hero-subtitle">
-        NICER Instruments - WIP
-      </p>
-    </div>
+<div class="about-page" id="top">
+  <svg class="about-fabric" aria-hidden="true" focusable="false"></svg>
+  <div class="about-shell">
+    <section class="about-opening detail-opening" aria-labelledby="instruments-title">
+      <div class="about-opening__copy">
+        <p class="about-eyebrow about-eyebrow--ruled">NASA NICER / INSTRUMENTS</p>
+        <h1 class="about-title about-opening__title" id="instruments-title">The<br />instrument<span class="about-period">.</span></h1>
+        <p class="about-text about-lead">An X-ray timing instrument aboard the International Space Station.</p>
+        <p class="about-text about-introduction">
+          A full description of NICER's instrument is being written. In the meantime, its key specifications are on the mission page.
+        </p>
+        <div class="about-actions">
+          <a class="about-pill" href="{% url 'pages:mission' %}#instrument">Instrument specifications</a>
+          <a class="about-text-link" href="{% url 'pages:about' %}">About the platform</a>
+        </div>
+      </div>
+      <figure class="about-opening__instrument">
+        <div class="about-instrument" role="img" aria-label="The NICER X-ray instrument aboard the International Space Station"></div>
+        <figcaption class="about-opening__caption">
+          <span class="about-dot"></span> NICER / X-RAY TIMING INSTRUMENT<br />
+          <span class="about-opening__caption-detail">This page is a work in progress</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <nav class="about-resource-strip" aria-label="Instrument resources">
+      <a class="about-resource-strip__link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/"><span class="about-resource-strip__label">Official NICER page</span></a>
+      <a class="about-resource-strip__link" href="{% url 'pages:mission' %}"><span class="about-resource-strip__label">Mission details</span></a>
+      <a class="about-resource-strip__link" href="{% url 'pages:science' %}"><span class="about-resource-strip__label">Science goals</span></a>
+    </nav>
   </div>
-</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/about-fabric.js' %}" defer></script>
 {% endblock %}

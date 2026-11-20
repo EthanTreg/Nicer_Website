@@ -1,0 +1,205 @@
+/*
+ * Data browser directory and file pages (templates/file_mgr/, file_mgr.js). Builds on the
+ * editorial layout in pages/editorial.css.
+ */
+
+.about-page {
+  --about-divider: #c6cdd6;
+  --about-link-hover: #0b3d91;
+}
+
+.dark .about-page {
+  --about-divider: #334155;
+  --about-link-hover: #93c5fd;
+}
+
+.detail-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 22px 0;
+  font-size: 12px;
+  color: var(--about-subtle);
+  border-bottom: 1.5px solid var(--about-line);
+}
+
+.detail-breadcrumb__link {
+  color: var(--about-link);
+}
+
+/* Directory page */
+.archive-intro {
+  padding: 70px 0 60px;
+  border-bottom: 1.5px solid var(--about-line);
+}
+
+.archive-intro__title {
+  margin: 0 0 24px;
+  font-size: clamp(44px, 5vw, 76px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.archive-listing {
+  min-height: 380px;
+  padding: 48px 0 90px;
+}
+
+.archive-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.archive-columns__column {
+  min-width: 0;
+  padding: 28px 36px 0 0;
+}
+
+.archive-columns__column + .archive-columns__column {
+  padding: 28px 0 0 36px;
+  border-left: 1.5px solid var(--about-line);
+}
+
+.archive-columns__title {
+  margin: 0 0 22px;
+  font-size: 25px;
+}
+
+.archive-columns__list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.archive-columns__item {
+  border-top: 1px solid var(--about-divider);
+}
+
+.archive-columns__link {
+  display: block;
+  padding: 16px 0 18px;
+  font-size: 14px;
+  color: var(--about-link);
+  overflow-wrap: anywhere;
+}
+
+.archive-columns__link:hover {
+  color: var(--about-link-hover);
+}
+
+.archive-columns__empty {
+  grid-column: 1 / -1;
+}
+
+/*
+ * A single list (e.g. a folder of observations with no files) spans both columns. A grid,
+ * rather than CSS columns, keeps items in reading order as more load on scroll.
+ */
+.archive-columns__column:only-child {
+  grid-column: 1 / -1;
+  padding-right: 0;
+}
+
+.archive-columns__column:only-child .archive-columns__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 72px;
+}
+
+/* File page */
+.detail-file__intro {
+  padding: 70px 0 60px;
+  border-bottom: 1.5px solid var(--about-line);
+}
+
+.detail-file__title {
+  margin: 0 0 24px;
+  font-size: clamp(44px, 5vw, 76px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.detail-file__name {
+  max-width: 850px;
+  overflow-wrap: anywhere;
+}
+
+.detail-file__path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.detail-preview {
+  padding: 52px 0 80px;
+}
+
+.detail-preview__heading {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  margin-bottom: 22px;
+  font: 600 11px/1.6 var(--font-primary);
+  color: var(--about-subtle);
+  letter-spacing: 0.07em;
+  overflow-wrap: anywhere;
+  border-bottom: 1.5px solid var(--about-line);
+}
+
+.detail-preview__image {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 36px auto;
+  object-fit: contain;
+}
+
+.detail-preview__fallback {
+  padding: 70px 0;
+  text-align: center;
+}
+
+.detail-breadcrumb,
+.archive-intro,
+.archive-columns__column + .archive-columns__column,
+.detail-file__intro,
+.detail-preview__heading {
+  border-image-source: var(--zigzag-border);
+  border-image-slice: 6;
+  border-image-width: 3;
+  border-image-repeat: round;
+}
+
+@media (max-width: 680px) {
+  .archive-intro,
+  .detail-file__intro {
+    padding: 48px 0;
+  }
+
+  .archive-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .archive-columns__column,
+  .archive-columns__column + .archive-columns__column {
+    padding: 24px 0;
+    border-left: 0;
+  }
+
+  .archive-columns__column + .archive-columns__column {
+    border-top: 1.5px solid var(--about-line);
+  }
+
+  .archive-columns__column:only-child .archive-columns__list {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-preview {
+    padding-top: 36px;
+  }
+}

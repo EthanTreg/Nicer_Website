@@ -9,10 +9,9 @@ a[href]:not(
     .about-pill,
     .home-hero__button,
     .site-header__brand,
-    .orbital-footer__brand,
     [role='button'],
     .home-hero__discover,
-    .about-resource-strip a
+    .about-resource-strip__link
   ) {
   position: relative;
   padding-bottom: 7px;
@@ -26,7 +25,7 @@ a[href]:not(
 }
 
 /* Keep large clickable resource cells open; underline only their labels. */
-.about-resource-strip a[href] {
+.about-resource-strip__link {
   padding-bottom: 28px;
   background-image: none;
 }
@@ -35,19 +34,15 @@ a[href]:not(
   color: #293341;
 }
 
-.about-page .about-text-link:hover {
-  color: #111827;
-}
-
 @media (max-width: 680px) {
-  .about-resource-strip a[href] {
+  .about-resource-strip__link {
     padding-bottom: 24px;
   }
 }
 
 /* A short drawing motion signals interaction without delaying navigation. */
 
-.about-resource-strip a[href] > span {
+.about-resource-strip__label {
   position: relative;
   text-decoration: none !important;
   background-image: var(--zigzag-underline);
@@ -62,12 +57,11 @@ a[href]:not(
     .about-pill,
     .home-hero__button,
     .site-header__brand,
-    .orbital-footer__brand,
     [role='button'],
     .home-hero__discover,
-    .about-resource-strip a
+    .about-resource-strip__link
   )::after,
-.about-resource-strip a[href] > span::after {
+.about-resource-strip__label::after {
   position: absolute;
   right: 0;
   bottom: 5px;
@@ -88,7 +82,7 @@ a[href]:active {
 
 @media (prefers-reduced-motion: reduce) {
   a[href]::after,
-  .about-resource-strip a[href] > span::after {
+  .about-resource-strip__label::after {
     transition: none !important;
   }
 }

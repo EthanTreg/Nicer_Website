@@ -97,20 +97,6 @@
   color: var(--text-secondary);
 }
 
-.dark .stats-section {
-  background: var(--bg-primary);
-}
-
-.dark .stat-card {
-  color: var(--text-primary);
-  background: var(--bg-secondary);
-  border-color: var(--border-color);
-}
-
-.dark .feature-image {
-  background: linear-gradient(135deg, #1e293b, #334155);
-}
-
 .dark table {
   background: var(--bg-secondary);
 }

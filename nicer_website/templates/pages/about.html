@@ -1,256 +1,217 @@
-{% extends "base.html" %} {% block title %}About - NASA NICER Data Platform{% endblock %} {% block content %}
-<!-- Hero Section -->
-<section class="hero">
-  <div class="container">
-    <div class="hero-content">
-      <h1>About NASA NICER</h1>
-      <p class="hero-subtitle">
-        Learn about the platform, mission, and the team behind NASA's premier X-ray timing mission
-      </p>
-    </div>
-  </div>
-</section>
+{% extends 'base.html' %} {% load static %}
 
-<!-- Platform Overview -->
-<section class="section">
-  <div class="container">
-    <div class="feature">
-      <div class="feature-content">
-        <h2>About This Platform</h2>
-        <p>
-          The NASA NICER Data Platform is a comprehensive web-based interface designed to make X-ray timing and
-          spectroscopy data from the Neutron star Interior Composition Explorer (NICER) mission accessible to
-          researchers worldwide.
+{% block title %}About - NASA NICER Data Platform{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/pages/editorial.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="about-page" id="top">
+  <svg class="about-fabric" aria-hidden="true" focusable="false"></svg>
+  <div class="about-shell">
+    <section class="about-opening" aria-labelledby="about-title">
+      <div class="about-opening__copy">
+        <p class="about-eyebrow about-eyebrow--ruled">NASA NICER / MISSION &amp; PLATFORM</p>
+        <h1 class="about-title about-opening__title" id="about-title">About<br />NASA NICER<span class="about-period">.</span></h1>
+        <p class="about-text about-lead">X-ray timing and spectroscopy<br />of neutron stars.</p>
+        <p class="about-text about-introduction">
+          This platform provides access to NICER observations, with tools for plotting light curves, spectra, power
+          spectra and hardness–intensity diagrams.
         </p>
-        <p>
-          Our platform provides interactive visualization tools, advanced data analysis capabilities, and seamless
-          access to the complete NICER data archive. Whether you're studying neutron star physics, testing general
-          relativity, or exploring accretion processes, our tools are designed to accelerate your research.
+        <a class="about-pill" href="#platform">Discover the platform <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="about-opening__instrument">
+        <div class="about-instrument" role="img" aria-label="The NICER X-ray instrument aboard the International Space Station"></div>
+        <figcaption class="about-opening__caption">
+          <span class="about-dot"></span> NICER / INTERNATIONAL SPACE STATION<br />
+          <span class="about-opening__caption-detail">Observing the universe in X-rays since 2017</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <div class="about-flightline" aria-label="Mission at a glance">
+      <p class="about-text about-flightline__item"><span class="about-flightline__label">01 / LAUNCH</span>June 3, 2017</p>
+      <p class="about-text about-flightline__item"><span class="about-flightline__label">02 / OBSERVATORY</span>International Space Station</p>
+      <p class="about-text about-flightline__item"><span class="about-flightline__label">03 / SCIENCE</span>Neutron stars &amp; extreme physics</p>
+    </div>
+
+    <section class="about-chapter" id="platform" aria-labelledby="platform-title">
+      <header class="about-chapter__heading">
+        <p class="about-eyebrow">01 / THE PLATFORM</p>
+        <h2 class="about-heading" id="platform-title">The NICER data<br />platform</h2>
+        <p class="about-text about-chapter__summary">Browse the NICER archive and plot its observations.</p>
+      </header>
+      <div class="about-chapter__body">
+        <p class="about-text about-body-lead">About This Platform</p>
+        <p class="about-text about-chapter__paragraph">
+          The NASA NICER Data Platform makes X-ray timing and spectroscopy data from the Neutron star Interior
+          Composition Explorer accessible to researchers worldwide.
         </p>
-        <div style="margin-top: 2rem">
-          <h3>Key Features</h3>
-          <ul style="list-style: none; padding: 0; margin-top: 1rem">
-            <li style="display: flex; align-items: center; margin-bottom: 0.75rem">
-              <i
-                class="fas fa-chart-line"
-                style="color: var(--nicer-light-blue); margin-right: 0.75rem; width: 1.25rem"
-              ></i>
-              Interactive multi-plot visualization with synchronized analysis
-            </li>
-            <li style="display: flex; align-items: center; margin-bottom: 0.75rem">
-              <i
-                class="fas fa-database"
-                style="color: var(--nicer-light-blue); margin-right: 0.75rem; width: 1.25rem"
-              ></i>
-              Complete NICER data archive with advanced search capabilities
-            </li>
-            <li style="display: flex; align-items: center; margin-bottom: 0.75rem">
-              <i
-                class="fas fa-wave-square"
-                style="color: var(--nicer-light-blue); margin-right: 0.75rem; width: 1.25rem"
-              ></i>
-              Advanced timing analysis tools for pulse profile studies
-            </li>
-            <li style="display: flex; align-items: center; margin-bottom: 0.75rem">
-              <i
-                class="fas fa-chart-area"
-                style="color: var(--nicer-light-blue); margin-right: 0.75rem; width: 1.25rem"
-              ></i>
-              Spectral analysis tools with customizable energy binning
-            </li>
-          </ul>
+        <p class="about-text about-chapter__paragraph">
+          Whether you're studying neutron star physics, testing general relativity, or exploring accretion processes,
+          our interactive visualization tools, analysis capabilities, and archive access are designed to accelerate
+          your research.
+        </p>
+        <div class="about-capabilities" aria-label="Key features">
+          <article class="about-capabilities__item">
+            <span class="about-capabilities__number">01</span>
+            <h3 class="about-subheading">Linked plots</h3>
+            <p class="about-text about-capabilities__text">Interactive multi-plot visualization with synchronized analysis.</p>
+          </article>
+          <article class="about-capabilities__item">
+            <span class="about-capabilities__number">02</span>
+            <h3 class="about-subheading">Archive browser</h3>
+            <p class="about-text about-capabilities__text">Search the complete NICER data archive with advanced search tools.</p>
+          </article>
+          <article class="about-capabilities__item">
+            <span class="about-capabilities__number">03</span>
+            <h3 class="about-subheading">Timing analysis</h3>
+            <p class="about-text about-capabilities__text">Advanced timing analysis for pulse profile studies.</p>
+          </article>
+          <article class="about-capabilities__item">
+            <span class="about-capabilities__number">04</span>
+            <h3 class="about-subheading">Spectral analysis</h3>
+            <p class="about-text about-capabilities__text">Spectral analysis with customizable energy binning.</p>
+          </article>
+        </div>
+        <div class="about-actions">
+          <a class="about-pill" href="{% url 'plots:plots' %}">Explore Data</a>
+          <a class="about-text-link" href="{% url 'file_mgr:file_mgr' %}">Browse Archive</a>
         </div>
       </div>
-      <div class="feature-image">
-        <i class="fas fa-laptop-code" style="font-size: 4rem; color: var(--nicer-gold)"></i>
-        <div style="margin-top: 1rem; text-align: center">Web Platform</div>
-      </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<!-- Mission Overview -->
-<section class="section" style="background: var(--bg-secondary)">
-  <div class="container">
-    <div class="feature">
-      <div class="feature-content">
-        <h2>The NICER Mission</h2>
-        <p>
-          NICER (Neutron star Interior Composition Explorer) is a NASA mission designed to study the structure and
-          dynamics of neutron stars, the densest objects in the universe. Launched in 2017 and mounted on the
-          International Space Station, NICER provides unprecedented precision in X-ray timing measurements.
+    <section class="about-chapter" id="mission" aria-labelledby="mission-title">
+      <header class="about-chapter__heading">
+        <p class="about-eyebrow">02 / THE MISSION</p>
+        <h2 class="about-heading" id="mission-title">Mission<br />overview</h2>
+        <div class="about-binary" role="img" aria-label="Illustration of matter flowing from a companion star into an accretion disk"></div>
+        <p class="about-text about-image-caption">ACCRETING BINARY SYSTEM / ILLUSTRATION</p>
+      </header>
+      <div class="about-chapter__body">
+        <p class="about-text about-body-lead">The NICER Mission</p>
+        <p class="about-text about-chapter__paragraph">
+          Neutron stars are among the densest objects in the universe. NICER studies their structure and dynamics
+          through precise X-ray timing measurements from its home on the International Space Station.
         </p>
-        <p>
-          The mission's primary goal is to measure neutron star radii to within 5% accuracy, which will help constrain
-          the equation of state of matter at nuclear densities—conditions that cannot be replicated in any terrestrial
-          laboratory.
+        <p class="about-text about-chapter__paragraph">
+          Launched in 2017, the mission aims to measure neutron star radii to within 5% accuracy, helping constrain the
+          equation of state of matter at nuclear densities—conditions no terrestrial laboratory can recreate.
         </p>
-        <div style="display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap">
-          {% url 'pages:mission' as mission_details_url %}
-          <a href="{{ mission_details_url }}" class="btn btn-primary">Mission Details</a>
-          {% url 'pages:science' as science_details_url %}
-          <a href="{{ science_details_url }}" class="btn btn-outline">Science Goals</a>
+        <div class="about-science-note">
+          <span class="about-eyebrow about-science-note__label">KEY SCIENCE QUESTION</span>
+          <p class="about-text about-science-note__text">What is the equation of state<br />of matter at supranuclear density?</p>
+        </div>
+        <div class="about-actions">
+          <a class="about-pill" href="{% url 'pages:mission' %}">Mission Details</a>
+          <a class="about-text-link" href="{% url 'pages:science' %}">Science Goals</a>
         </div>
       </div>
-      <div class="feature-image">
-        <i class="fas fa-satellite" style="font-size: 4rem; color: var(--nicer-blue)"></i>
-        <div style="margin-top: 1rem; text-align: center">NICER on ISS</div>
+    </section>
+
+    <section class="about-specifications" id="instruments" aria-labelledby="specifications-title">
+      <header class="about-section-heading">
+        <p class="about-eyebrow">03 / THE INSTRUMENT</p>
+        <h2 class="about-heading" id="specifications-title">Instrument specifications</h2>
+        <p class="about-text about-section-heading__summary">Technical specifications of NICER's X-ray observatory.</p>
+      </header>
+      <div class="about-measurements">
+        <article class="about-measurements__item">
+          <p class="about-measurements__value">56</p>
+          <h3 class="about-subheading about-measurements__title">X-ray concentrator pairs</h3>
+          <p class="about-text about-measurements__text">Concentrator optics paired with silicon drift detectors.</p>
+        </article>
+        <article class="about-measurements__item">
+          <p class="about-measurements__value">0.2–12 <small class="about-measurements__unit">keV</small></p>
+          <h3 class="about-subheading about-measurements__title">Energy range</h3>
+          <p class="about-text about-measurements__text">Sensitivity across the soft X-ray band.</p>
+        </article>
+        <article class="about-measurements__item">
+          <p class="about-measurements__value">~100 <small class="about-measurements__unit">ns</small></p>
+          <h3 class="about-subheading about-measurements__title">Timing resolution</h3>
+          <p class="about-text about-measurements__text">Precision for studying rapid X-ray variability.</p>
+        </article>
+        <article class="about-measurements__item">
+          <p class="about-measurements__value">85 <small class="about-measurements__unit">eV</small></p>
+          <h3 class="about-subheading about-measurements__title">Energy resolution</h3>
+          <p class="about-text about-measurements__text">Detailed spectral analysis.</p>
+        </article>
+        <article class="about-measurements__item">
+          <p class="about-measurements__value">1900 <small class="about-measurements__unit">cm²</small></p>
+          <h3 class="about-subheading about-measurements__title">Effective area</h3>
+          <p class="about-text about-measurements__text">A large collecting area for high sensitivity.</p>
+        </article>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<!-- Team & Development -->
-<section class="section">
-  <div class="container">
-    <h2 style="text-align: center; margin-bottom: 3rem">Development & Team</h2>
-    <div class="grid grid-2">
-      <div class="card">
-        <div class="card-icon">
-          <i class="fas fa-users"></i>
-        </div>
-        <h3 class="card-title">NICER Team</h3>
-        <p>
-          The NICER mission is led by NASA's Goddard Space Flight Center in collaboration with international partners
-          and universities. The science team includes experts in X-ray astronomy, neutron star physics, and data
-          analysis.
-        </p>
-      </div>
-
-      <div class="card">
-        <div class="card-icon">
-          <i class="fas fa-code"></i>
-        </div>
-        <h3 class="card-title">Platform Development</h3>
-        <p>
-          This web platform was developed to make NICER data more accessible to the global research community. The
-          platform is continuously updated with new features and improvements based on user feedback.
-        </p>
-      </div>
-
-      <div class="card">
-        <div class="card-icon">
-          <i class="fas fa-globe"></i>
-        </div>
-        <h3 class="card-title">Open Science</h3>
-        <p>
-          NICER is committed to open science principles. All data is made publicly available, and our platform provides
-          free access to analysis tools for researchers worldwide.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Technical Information -->
-<section class="section" style="background: var(--bg-secondary)">
-  <div class="container">
-    <h2 style="text-align: center; margin-bottom: 3rem">Technical Specifications</h2>
-    <div class="grid grid-3">
-      <div class="stat-card">
-        <span class="stat-number">56</span>
-        <div class="stat-label">X-ray Concentrator Pairs</div>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem">
-          Each pair consists of a concentrator optic and silicon drift detector
-        </p>
-      </div>
-
-      <div class="stat-card">
-        <span class="stat-number">0.2-12</span>
-        <div class="stat-label">Energy Range (keV)</div>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem">
-          Optimal sensitivity in the soft X-ray band
-        </p>
-      </div>
-
-      <div class="stat-card">
-        <span class="stat-number">~100</span>
-        <div class="stat-label">Timing Resolution (ns)</div>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem">
-          Unprecedented precision for X-ray timing studies
-        </p>
-      </div>
-
-      <div class="stat-card">
-        <span class="stat-number">85</span>
-        <div class="stat-label">Energy Resolution (eV)</div>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem">
-          High spectral resolution for detailed analysis
-        </p>
-      </div>
-
-      <div class="stat-card">
-        <span class="stat-number">1900</span>
-        <div class="stat-label">Effective Area (cm²)</div>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem">
-          Large collecting area for high sensitivity
-        </p>
-      </div>
-
-      <div class="stat-card">
-        <span class="stat-number">408</span>
-        <div class="stat-label">Orbital Period (min)</div>
-        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.5rem">
-          ISS orbital period affecting observation scheduling
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Contact & Support -->
-<section class="section">
-  <div class="container">
-    <div style="text-align: center; max-width: 800px; margin: 0 auto">
-      <h2>Contact & Support</h2>
-      <p style="font-size: 1.125rem; margin-bottom: 2rem">
-        Have questions about NICER data or need help with the platform? We're here to support your research.
-      </p>
-
-      <div class="grid grid-2" style="margin-top: 2rem">
-        <div class="card">
-          <h4>NICER Help Desk</h4>
-          <p>For technical questions about NICER data, observations, or analysis techniques.</p>
-          <p style="color: var(--nicer-light-blue); font-weight: 600">
-            <i class="fas fa-envelope"></i>
-            <a
-              href="https://heasarc.gsfc.nasa.gov/cgi-bin/Feedback"
-              target="_blank"
-              style="color: var(--nicer-light-blue); text-decoration: none"
-            >
-              HEASARC Feedback
-            </a>
+    <section class="about-community" aria-labelledby="team-title">
+      <header class="about-section-heading">
+        <p class="about-eyebrow">04 / DEVELOPMENT &amp; TEAM</p>
+        <h2 class="about-heading" id="team-title">Team and<br />development</h2>
+      </header>
+      <div class="about-team-grid">
+        <article class="about-team-grid__item">
+          <span class="about-eyebrow about-team-grid__label">THE PEOPLE</span>
+          <h3 class="about-subheading about-team-grid__title">NICER Team</h3>
+          <p class="about-text about-team-grid__text">
+            Led by NASA's Goddard Space Flight Center with international partners and universities, the mission brings
+            together experts in X-ray astronomy, neutron star physics, and data analysis.
           </p>
-        </div>
-
-        <div class="card">
-          <h4>Platform Support</h4>
-          <p>For issues with the web platform, feature requests, or bug reports.</p>
-          <p style="color: var(--nicer-light-blue); font-weight: 600">
-            <i class="fas fa-code"></i>
-            GitHub Issues
+        </article>
+        <article class="about-team-grid__item">
+          <span class="about-eyebrow about-team-grid__label">THE TOOLS</span>
+          <h3 class="about-subheading about-team-grid__title">Platform Development</h3>
+          <p class="about-text about-team-grid__text">
+            Built to make NICER data more accessible to the global research community. New features and improvements
+            are guided by feedback from the people using it.
           </p>
-        </div>
+        </article>
+        <article class="about-team-grid__item">
+          <span class="about-eyebrow about-team-grid__label">THE PRINCIPLE</span>
+          <h3 class="about-subheading about-team-grid__title">Open Science</h3>
+          <p class="about-text about-team-grid__text">
+            Public data. Free access to analysis tools. NICER supports researchers worldwide in asking new questions
+            and sharing what they discover.
+          </p>
+        </article>
       </div>
+    </section>
 
-      <div style="margin-top: 3rem">
-        <h3>Useful Links</h3>
-        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem">
-          <a href="https://heasarc.gsfc.nasa.gov/docs/nicer/" class="btn btn-outline" target="_blank">
-            <i class="fas fa-external-link-alt"></i>
-            Official NICER Page
-          </a>
-          <a href="https://heasarc.gsfc.nasa.gov/docs/nicer/data_analysis/" class="btn btn-outline" target="_blank">
-            <i class="fas fa-book"></i>
-            Data Analysis Guide
-          </a>
-          <a href="https://heasarc.gsfc.nasa.gov/docs/nicer/proposals/" class="btn btn-outline" target="_blank">
-            <i class="fas fa-file-alt"></i>
-            Proposal Information
-          </a>
+    <section class="about-chapter about-contact" id="contact" aria-labelledby="contact-title">
+      <header class="about-chapter__heading">
+        <p class="about-eyebrow">05 / CONTACT &amp; SUPPORT</p>
+        <h2 class="about-heading" id="contact-title">Contact and<br />support</h2>
+        <p class="about-text about-chapter__summary">
+          Where to ask about NICER data, and how to report problems with this platform.
+        </p>
+      </header>
+      <div class="about-chapter__body">
+        <div class="about-support-row" id="help">
+          <h3 class="about-subheading">NICER Help Desk</h3>
+          <p class="about-text about-support-row__text">Questions about observations, data, or analysis techniques.</p>
+          <a class="about-text-link" href="https://heasarc.gsfc.nasa.gov/cgi-bin/Feedback">HEASARC Feedback</a>
+        </div>
+        <div class="about-support-row">
+          <h3 class="about-subheading">Platform Support</h3>
+          <p class="about-text about-support-row__text">
+            Feature requests and bug reports help improve this platform. Report a problem or suggest a feature on the
+            project's GitHub Issues.
+          </p>
+          <a class="about-text-link" href="https://github.com/EthanTreg/Nicer_Website/issues">GitHub Issues</a>
         </div>
       </div>
-    </div>
+    </section>
+
+    <nav class="about-resource-strip" aria-label="Essential NICER resources">
+      <a class="about-resource-strip__link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/"><span class="about-resource-strip__label">Official NICER Page</span></a>
+      <a class="about-resource-strip__link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/data_analysis/"><span class="about-resource-strip__label">Data Analysis Guide</span></a>
+      <a class="about-resource-strip__link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/proposals/"><span class="about-resource-strip__label">Proposal Information</span></a>
+    </nav>
   </div>
-</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/about-fabric.js' %}" defer></script>
 {% endblock %}

@@ -1,5 +1,10 @@
-{% extends 'base.html' %} {% block title %}Directory{% endblock %} {% load static %} {% block head %}
-<link rel="stylesheet" href="{% static 'css/file_mgr/directory.css' %}" />
+{% extends 'base.html' %} {% load static %}
+
+{% block title %}Data Browser - NASA NICER{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/pages/editorial.css' %}" />
+<link rel="stylesheet" href="{% static 'css/file_mgr/browser.css' %}" />
 
 <script>
   const CURRENT_DIR = '{{ current_dir }}';
@@ -8,11 +13,39 @@
 </script>
 
 <script src="{% static 'js/file_mgr/file_mgr.js' %}" type="module"></script>
+{% endblock %}
 
-{% endblock %} {% block content %}
-	<div id="current-dir"></div>
-	<div>
-	  <a href="{% url 'file_mgr:directory' parent_path %}"> Parent Directory </a>
-	</div>
-	<div id="contents" class="row file-browser"></div>
+{% block content %}
+<div class="about-page" id="top">
+  <svg class="about-fabric" aria-hidden="true" focusable="false"></svg>
+  <div class="about-shell">
+    <nav class="detail-breadcrumb" aria-label="Breadcrumb">
+      <a class="detail-breadcrumb__link" href="{% url 'pages:index' %}">Home</a>
+      <span aria-hidden="true">/</span>
+      <a class="detail-breadcrumb__link" href="{% url 'file_mgr:file_mgr' %}">Data browser</a>
+    </nav>
+
+    <section class="archive-intro" aria-label="Current directory">
+      <p class="about-eyebrow">NASA NICER / DATA ARCHIVE</p>
+      <div id="current-dir"></div>
+      <p class="about-text about-lead">Browse observation directories and files.</p>
+      <div class="about-actions">
+        <a class="about-pill" href="{% url 'file_mgr:directory' parent_path %}">← Parent directory</a>
+        <a class="about-text-link" href="{% url 'plots:plots' %}">Interactive plots</a>
+      </div>
+    </section>
+
+    <section class="archive-listing" aria-labelledby="archive-listing-title">
+      <div class="detail-preview__heading">
+        <span id="archive-listing-title">01 / CONTENTS</span>
+        <span>NICER ARCHIVE</span>
+      </div>
+      <div id="contents" class="archive-columns"></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/about-fabric.js' %}" defer></script>
 {% endblock %}

@@ -1,0 +1,312 @@
+/* Homepage hero (templates/pages/index.html, home-gravity-fabric.js). */
+
+/* The hero starts under the fixed header instead of below it. */
+.site-header + .site-main--flush {
+  padding-top: 0;
+}
+
+.home-hero {
+  --home-ink: #111827;
+  --home-muted: #4b5563;
+  --home-subtle: #6b7280;
+  --home-surface: #fff;
+  --home-button-border: #d1d5db;
+  --home-button-hover: #f3f4f6;
+  --home-primary: #111827;
+  --home-primary-hover: #374151;
+  --fabric-line: rgb(0 0 0 / 15%);
+
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 100vh;
+  padding-top: 30vh;
+  overflow: hidden;
+  color: var(--home-ink);
+  background: transparent;
+  isolation: isolate;
+}
+
+.dark .home-hero {
+  --home-ink: #f1f5f9;
+  --home-muted: #cbd5e1;
+  --home-subtle: #94a3b8;
+  --home-surface: #1e293b;
+  --home-button-border: #475569;
+  --home-button-hover: #334155;
+  --home-primary: #f1f5f9;
+  --home-primary-hover: #cbd5e1;
+  --fabric-line: rgb(255 255 255 / 12%);
+}
+
+/* Gravity grid drawn by home-gravity-fabric.js, fixed behind the whole page. */
+.home-hero__fabric {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.home-hero__content {
+  position: relative;
+  z-index: 10;
+  box-sizing: border-box;
+  width: min(700px, calc(100% - 2rem));
+  padding: 2rem;
+  text-align: center;
+}
+
+.home-hero__title {
+  margin: 0 0 1.5rem;
+  font-size: clamp(3rem, 5vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--home-ink);
+  letter-spacing: -0.03em;
+}
+
+.home-hero__subtitle {
+  margin: 0 0 2rem;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  color: var(--home-muted);
+}
+
+.home-hero__subtitle-lead {
+  color: var(--home-ink);
+}
+
+.home-hero__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+.home-hero__button {
+  padding: 0.75rem 1.5rem;
+  font-family: var(--font-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  border: 1px solid;
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+}
+
+.home-hero__button:hover {
+  text-decoration: none;
+  transform: translateY(-2px);
+}
+
+.home-hero__button--primary,
+.home-hero__button--primary:hover {
+  color: var(--home-surface);
+}
+
+.home-hero__button--primary {
+  background: var(--home-primary);
+  border-color: var(--home-primary);
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 10%),
+    0 2px 4px -1px rgb(0 0 0 / 6%);
+}
+
+.home-hero__button--primary:hover {
+  background: var(--home-primary-hover);
+  border-color: var(--home-primary-hover);
+}
+
+.home-hero__button--secondary,
+.home-hero__button--secondary:hover {
+  color: var(--home-ink);
+}
+
+.home-hero__button--secondary {
+  background: var(--home-surface);
+  border-color: var(--home-button-border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.home-hero__button--secondary:hover {
+  background: var(--home-button-hover);
+}
+
+.home-hero__discover {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--home-subtle);
+  text-decoration: none;
+}
+
+.home-hero__discover:hover {
+  color: var(--home-ink);
+  text-decoration: none;
+}
+
+.home-hero__discover-icon {
+  font-size: 0.9rem;
+  animation: discover-arrow 1.8s ease-in-out infinite;
+}
+
+/* Animated spritesheets: 15 frames played with steps(15). */
+.home-hero__animation {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.home-hero__animation--xray {
+  top: 70px;
+  left: 40px;
+  width: 688px;
+  height: 384px;
+  animation: home-float-left 7s ease-in-out infinite;
+}
+
+.home-hero__animation--telescope {
+  top: 70px;
+  right: 40px;
+  width: 800px;
+  height: 420px;
+  animation: home-float-right 8s ease-in-out infinite;
+}
+
+.home-hero__sprite {
+  filter: drop-shadow(0 10px 20px rgb(0 0 0 / 50%));
+}
+
+.home-hero__sprite--xray {
+  width: 688px;
+  height: 384px;
+  background: url('../../images/home/xray-binary.webp') left center / 10320px
+    384px no-repeat;
+  animation: play-xray 1.5s steps(15) infinite;
+}
+
+.home-hero__sprite--telescope {
+  width: 800px;
+  height: 420px;
+  background: url('../../images/home/nicer-telescope.webp') left center /
+    12000px 420px no-repeat;
+  animation: play-telescope 3s steps(15) infinite alternate;
+}
+
+@keyframes play-xray {
+  to {
+    background-position: -10320px center;
+  }
+}
+
+@keyframes play-telescope {
+  to {
+    background-position: -12000px center;
+  }
+}
+
+@keyframes home-float-left {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+
+  50% {
+    transform: translateY(-15px) rotate(1deg);
+  }
+}
+
+@keyframes home-float-right {
+  0%,
+  100% {
+    transform: translateY(0) rotate(2deg);
+  }
+
+  50% {
+    transform: translateY(-10px) rotate(-1deg);
+  }
+}
+
+@keyframes discover-arrow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@media (max-width: 1200px) {
+  .home-hero__animation--xray {
+    left: -180px;
+  }
+
+  .home-hero__animation--telescope {
+    right: -220px;
+  }
+}
+
+@media (max-width: 900px) {
+  .home-hero {
+    padding-top: 250px;
+  }
+
+  /* scale (not transform) so it combines with the floating transform animation. */
+  .home-hero__animation {
+    scale: 0.55;
+  }
+
+  .home-hero__animation--xray {
+    top: 70px;
+    left: calc(50% - 520px);
+  }
+
+  .home-hero__animation--telescope {
+    top: 70px;
+    right: calc(50% - 560px);
+  }
+}
+
+@media (max-width: 640px) {
+  .home-hero {
+    min-height: 820px;
+    padding-top: 250px;
+  }
+
+  .home-hero__content {
+    padding: 1.25rem;
+  }
+
+  .home-hero__title {
+    font-size: clamp(2.65rem, 13vw, 3.75rem);
+  }
+
+  .home-hero__subtitle {
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__animation,
+  .home-hero__sprite,
+  .home-hero__discover-icon {
+    animation-play-state: paused;
+  }
+}

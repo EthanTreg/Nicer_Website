@@ -1,14 +1,46 @@
-{% extends "base.html" %} {% block title %}Data Access - NASA NICER Data Platform{% endblock %}
+{% extends 'base.html' %} {% load static %}
+
+{% block title %}Data Access - NASA NICER Data Platform{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/pages/editorial.css' %}" />
+{% endblock %}
+
 {% block content %}
-<!-- Hero Section -->
-<section class="hero">
-  <div class="container">
-    <div class="hero-content">
-      <h1>NASA NICER Data Access</h1>
-      <p class="hero-subtitle">
-        NICER Data Access - WIP
-      </p>
-    </div>
+<div class="about-page" id="top">
+  <svg class="about-fabric" aria-hidden="true" focusable="false"></svg>
+  <div class="about-shell">
+    <section class="about-opening detail-opening" aria-labelledby="data-title">
+      <div class="about-opening__copy">
+        <p class="about-eyebrow about-eyebrow--ruled">NASA NICER / DATA ACCESS</p>
+        <h1 class="about-title about-opening__title" id="data-title">Data<br />access<span class="about-period">.</span></h1>
+        <p class="about-text about-lead">Access to NICER observations and data products.</p>
+        <p class="about-text about-introduction">
+          A guide to accessing NICER data is being written. In the meantime, browse the archive or plot an observation directly.
+        </p>
+        <div class="about-actions">
+          <a class="about-pill" href="{% url 'file_mgr:file_mgr' %}">Browse the archive</a>
+          <a class="about-text-link" href="{% url 'plots:plots' %}">Interactive plots</a>
+        </div>
+      </div>
+      <figure class="about-opening__instrument">
+        <div class="about-instrument" role="img" aria-label="The NICER X-ray instrument aboard the International Space Station"></div>
+        <figcaption class="about-opening__caption">
+          <span class="about-dot"></span> NICER / DATA ARCHIVE<br />
+          <span class="about-opening__caption-detail">This page is a work in progress</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <nav class="about-resource-strip" aria-label="Data resources">
+      <a class="about-resource-strip__link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/data_analysis/"><span class="about-resource-strip__label">Data analysis guide</span></a>
+      <a class="about-resource-strip__link" href="https://heasarc.gsfc.nasa.gov/docs/nicer/nicer_analysis.html"><span class="about-resource-strip__label">Analysis guides</span></a>
+      <a class="about-resource-strip__link" href="https://heasarc.gsfc.nasa.gov/"><span class="about-resource-strip__label">HEASARC</span></a>
+    </nav>
   </div>
-</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/about-fabric.js' %}" defer></script>
 {% endblock %}

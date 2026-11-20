@@ -10,7 +10,7 @@ class PerformanceOptimizer {
   init() {
     this.optimizeImages();
     this.setupLazyLoading();
-    this.setupServiceWorker();
+    this.removeServiceWorker();
     this.monitorPerformance();
   }
 
@@ -53,19 +53,13 @@ class PerformanceOptimizer {
     }
   }
 
-  setupServiceWorker() {
-    // Register service worker for offline functionality
+  removeServiceWorker() {
+    // The site used to register a service worker (static/js/sw.js); remove it
+    // from browsers that still have it. Safe to delete once those have updated.
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/static/js/sw.js')
-          .then((registration) => {
-            console.log('SW registered: ', registration);
-          })
-          .catch((registrationError) => {
-            console.log('SW registration failed: ', registrationError);
-          });
-      });
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => registrations.forEach((r) => r.unregister()));
     }
   }
 

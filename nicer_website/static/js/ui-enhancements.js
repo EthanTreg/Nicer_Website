@@ -55,7 +55,7 @@ function setupScrollAnimations() {
 
   // Observe elements for animation
   document
-    .querySelectorAll('.card, .feature, .stat-card, .grid')
+    .querySelectorAll('.card')
     .forEach((el) => {
       observer.observe(el);
     });

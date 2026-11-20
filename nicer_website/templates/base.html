@@ -82,7 +82,7 @@
 
     {% block navbar %}{% include 'components/navbar.html' %}{% endblock %}
 
-    <main class="site-main">{% block content %}{% endblock %}</main>
+    <main class="site-main {% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
 
     <!-- Shared footer for content pages; plots keep their compact layout. -->
     {% block footer %}
@@ -108,7 +108,7 @@
           });
         });
 
-        document.querySelectorAll('.card, .feature, .stat-card').forEach((el) => {
+        document.querySelectorAll('.card').forEach((el) => {
           observer.observe(el);
         });
 
@@ -116,7 +116,7 @@
         setTimeout(() => {
           if (
             window.NICEREnhancements &&
-            (window.location.pathname.includes('/plots/') ||
+            (window.location.pathname.startsWith('/plots/') ||
               document.querySelector('#fetch-obs') ||
               document.querySelector('.plot-container'))
           ) {
