@@ -101,7 +101,7 @@ function loadData() {
  * Uses global `CURRENT_DIR`.
  */
 function setCurrentDir() {
-  const $HEADING_ELEMENT = $('<h1 class="about-title archive-intro__title"></h1>');
+  const $HEADING_ELEMENT = $('<h1 class="about-title about-intro__title"></h1>');
   const HEADING_TEXT = document.createTextNode(
     CURRENT_DIR == ROOT ? 'Root' : CURRENT_DIR,
   );

@@ -1,0 +1,188 @@
+/* LC theater dialog (theater.js): six plots for each observation of a sequence. */
+
+.theater {
+  box-sizing: border-box;
+  width: min(1480px, 96vw);
+  max-width: none;
+  height: min(940px, 94vh);
+  max-height: none;
+  padding: 0;
+  color: var(--plots-ink);
+  background: var(--plots-surface);
+  border: 1px solid var(--plots-border);
+  border-radius: 12px;
+  box-shadow: 0 30px 70px rgb(15 23 42 / 35%);
+}
+
+/* A closed dialog keeps the browser's display: none. */
+.theater[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.theater::backdrop {
+  background: var(--plots-overlay);
+}
+
+.theater__header {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--plots-rule);
+}
+
+.theater__eyebrow {
+  margin: 0 0 4px;
+  font: 600 11px/1.6 var(--font-primary);
+  color: var(--plots-subtle);
+  letter-spacing: 0.07em;
+}
+
+.theater__title {
+  margin: 0;
+  font: 700 22px/1.25 var(--font-mono);
+  color: var(--plots-ink);
+}
+
+.theater__meta {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--plots-subtle);
+}
+
+.plots-page .theater__close {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.theater__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px 20px;
+}
+
+.theater__grid {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+}
+
+.theater__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  margin: 0;
+  background: var(--plots-surface);
+  border: 1px solid var(--plots-border);
+  border-radius: 8px;
+}
+
+.theater__panel .plots-grid__title {
+  margin-bottom: 6px;
+}
+
+.theater__plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.theater__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--plots-subtle);
+}
+
+.theater__list {
+  min-height: 0;
+  padding-left: 12px;
+  overflow-y: auto;
+  scrollbar-color: var(--plots-border) transparent;
+  scrollbar-width: thin;
+  border-left: 1px solid var(--plots-rule);
+}
+
+.theater__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 20px;
+  border-top: 1px solid var(--plots-rule);
+}
+
+.plots-page .theater__play {
+  min-width: 84px;
+}
+
+.theater__slider {
+  flex: 1;
+  min-width: 160px;
+  accent-color: var(--plots-ink);
+}
+
+.theater__status {
+  min-width: 150px;
+  font-size: 12px;
+  color: var(--plots-subtle);
+}
+
+@media (max-width: 1000px) {
+  .theater__body {
+    grid-template-rows: minmax(0, 1fr) 120px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .theater__grid {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .theater__list {
+    padding: 8px 0 0;
+    border-top: 1px solid var(--plots-rule);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .theater {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+  }
+
+  .theater__body {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .theater__grid {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .theater__plot {
+    flex: none;
+    height: 260px;
+  }
+
+  .theater__list {
+    max-height: 160px;
+    margin-top: 12px;
+  }
+}

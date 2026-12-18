@@ -76,10 +76,6 @@
     <link rel="stylesheet" href="{% static 'css/components/global-search.css' %}" />
   </head>
   <body>
-    <script>
-      const CSRF_TOKEN = '{{ csrf_token }}';
-    </script>
-
     {% block navbar %}{% include 'components/navbar.html' %}{% endblock %}
 
     <main class="site-main {% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
@@ -96,35 +92,6 @@
     <script src="{% static 'js/theme-manager.js' %}"></script>
     <script src="{% static 'js/global-search.js' %}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-    <script>
-      // Add smooth scrolling and fade-in animations
-      document.addEventListener('DOMContentLoaded', function () {
-        // Add fade-in class to elements as they come into view
-        const observer = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('fade-in');
-            }
-          });
-        });
-
-        document.querySelectorAll('.card').forEach((el) => {
-          observer.observe(el);
-        });
-
-        // Show welcome notification only on plots pages
-        setTimeout(() => {
-          if (
-            window.NICEREnhancements &&
-            (window.location.pathname.startsWith('/plots/') ||
-              document.querySelector('#fetch-obs') ||
-              document.querySelector('.plot-container'))
-          ) {
-            window.NICEREnhancements.showNotification('Welcome to NASA NICER Interactive Analysis!', 'info', 4000);
-          }
-        }, 1000);
-      });
-    </script>
 
     {% block scripts %}{% endblock %}
   </body>

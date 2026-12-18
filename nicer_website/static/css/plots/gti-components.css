@@ -2,17 +2,27 @@
 
 .binning-controls {
   display: flex;
-  gap: 5px;
+  gap: 6px;
   align-items: center;
   justify-content: center;
-  margin-top: 5px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--plots-muted);
 }
 
-.binning-controls__label {
+.binning-controls .binning-controls__label {
   margin-bottom: 0;
+  font-size: inherit;
+  color: inherit;
 }
 
-.binning-controls__input {
-  width: 80px;
-  padding: 2px 5px;
+.binning-controls .binning-controls__input {
+  width: 84px;
+  padding: 3px 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--plots-ink);
+  background: var(--plots-field);
+  border: 1px solid var(--plots-border);
+  border-radius: 6px;
 }

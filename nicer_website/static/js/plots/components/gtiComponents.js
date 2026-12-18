@@ -140,7 +140,11 @@ export function GTISelection(maxGTI, obsId, plotType, defaultBinning = 1) {
 
   $CONTROLS_CONTAINER.append($BINNING_LABEL, $MIN_INPUT, $UNIT_LABEL);
 
-  const $SUBMIT = $('<button>', { type: 'submit', text: 'Submit' });
+  const $SUBMIT = $('<button>', {
+    type: 'submit',
+    class: 'plots-button plots-button--small',
+    text: 'Submit',
+  });
 
   // GTI cross-linking toggle for HID plots
   let $crossLinkToggle = null;
@@ -150,7 +154,7 @@ export function GTISelection(maxGTI, obsId, plotType, defaultBinning = 1) {
   ) {
     $crossLinkToggle = $('<button>', {
       type: 'button',
-      class: 'gti-cross-link-toggle',
+      class: 'plots-button plots-button--small gti-cross-link-toggle',
       text: 'Enable GTI Cross-Linking',
       title:
         'Click points in HID to highlight corresponding GTIs in other plots',

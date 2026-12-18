@@ -1,5 +1,7 @@
-import {dropdowns} from './utils/utils.js';
-import {displayInfo} from './components/obsInfo.js';
+import {dropdowns, getSelectedQuality} from './utils/utils.js';
+import {initWorkspace, showSearchResults} from './components/workspace.js';
+import {initSourceOverview} from './components/sourceOverview.js';
+import {initTheater} from './components/theater.js';
 import {fetchGraphPlots} from './components/graph.js';
 import {combineAndPlotGTIs, fetchGTIPlot} from './components/gtiPlots.js';
 import {loadPartialObs} from './components/dropdowns.js';
@@ -26,6 +28,10 @@ const INTERACTIVE_RETRY_DELAY_MS = 500;
 const PLOT_AJAX_URL_FRAGMENTS = ['plot_data', 'fetch_plot'];
 
 const LOAD_OBS_STATUS_ID = 'load-obs-data';
+
+const WELCOME_MESSAGE = 'Welcome to NASA NICER Interactive Analysis!';
+const WELCOME_DELAY_MS = 200;
+const WELCOME_DURATION_MS = 4000;
 const ADD_OBS_OPTION_CLASS = 'add-obs-option';
 
 /**
@@ -35,7 +41,6 @@ const ADD_OBS_OPTION_CLASS = 'add-obs-option';
  */
 const AUTOCOMPLETE_FIELDS = [
   { input: '#observation-search', isObsSearch: true, dropdown: '#obs-id-dropdown' },
-  { input: '#additional-observation-search', isObsSearch: true, dropdown: '#add-obs-dropdown' },
   { input: '#source-search', isObsSearch: false, dropdown: '#source-name-dropdown' },
 ];
 
@@ -45,7 +50,6 @@ const AUTOCOMPLETE_FIELDS = [
  * @type {Object.<string, string>}
  */
 const TOGGLE_BUTTONS = {
-  '#add-obs-btn': '#add-obs-dropdown',
   '#advance-search-btn': '#advanced-search',
 };
 
@@ -314,8 +318,9 @@ function bindInteractiveFeatureHandlers() {
 function handleObsSearchSubmit(event) {
   event.preventDefault();
   startOperation(LOAD_OBS_STATUS_ID, 'Loading observation data...');
+  const quality = getSelectedQuality();
 
-  fetchObsData($('#search-type').val() === 'true', $('#quality-select').val(), {
+  fetchObsData($('#search-type').val() === 'true', quality, {
     obsId: Number($('#observation-search').val()) || null,
     source: $('#source-search').val(),
   })
@@ -325,7 +330,7 @@ function handleObsSearchSubmit(event) {
         errorOperation(LOAD_OBS_STATUS_ID, `Error: ${response.error}`);
         return;
       }
-      displayInfo(response.data);
+      showSearchResults(response.data, quality);
       completeOperation(LOAD_OBS_STATUS_ID, 'Loaded observation data.');
     })
     .catch((error) => {
@@ -516,6 +521,9 @@ function init() {
   StatusBar.getInstance();
   dropdowns();
 
+  initWorkspace();
+  initSourceOverview();
+  initTheater();
   bindSearchForms();
   bindSearchControls();
   bindGtiHandlers();
@@ -523,6 +531,14 @@ function init() {
   bindInteractiveFeatureHandlers();
 
   window.diagnosePlotlyGraphs = diagnosePlotlyGraphs;
+
+  setTimeout(() => {
+    window.NICEREnhancements?.showNotification(
+      WELCOME_MESSAGE,
+      'info',
+      WELCOME_DURATION_MS,
+    );
+  }, WELCOME_DELAY_MS);
 
   replayStoredRequests(new URLSearchParams(window.location.search));
 }

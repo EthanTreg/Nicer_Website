@@ -180,7 +180,7 @@ function createDataCell(value, decimals) {
 function createActionCell(obsId, container) {
   const cell = createElement('td', { className: CELL_CLASS });
   const button = createElement('button', {
-    className: 'select-observation-button',
+    className: 'plots-button plots-button--small select-observation-button',
     text: 'Select',
   });
   button.addEventListener('click', () => {
@@ -221,7 +221,7 @@ function buildObsActionsCell(obsId) {
   const $container = $('<div class="obs-actions">');
 
   const $showGti = createIconButton(
-    'btn btn-primary btn-sm obs-actions__button toggle-details',
+    'plots-button plots-button--small obs-actions__button toggle-details',
     'fas fa-eye obs-actions__icon',
     'Show GTIs',
     { 'obs-id': obsId },
@@ -239,7 +239,7 @@ function buildObsActionsCell(obsId) {
   });
 
   const $plot = createIconButton(
-    'btn btn-primary btn-sm obs-actions__button plot-button',
+    'plots-button plots-button--small obs-actions__button plot-button',
     'fas fa-chart-line obs-actions__icon',
     'Plot',
     { 'obs-id': obsId },
@@ -269,7 +269,7 @@ function buildObsActionsCell(obsId) {
   });
 
   const $download = createIconButton(
-    'btn btn-primary btn-sm obs-actions__button download-data',
+    'plots-button plots-button--small obs-actions__button download-data',
     'fas fa-download obs-actions__icon',
     'Download',
     { type: 'obs', 'obs-id': obsId },
@@ -430,7 +430,7 @@ function ensurePlotContainer($plotsRow, plotType, obsId) {
   if ($container.length > 0) return $container;
 
   $container = $('<div>', { id: containerId, class: 'plot-container plots-grid__item' });
-  $container.append($('<h4>', { text: formatPlotTypeLabel(plotType) }));
+  $container.append($('<h4>', { class: 'plots-grid__title', text: formatPlotTypeLabel(plotType) }));
   $container.append($('<div>', { class: 'js-plotly-plot' }));
   $plotsRow.find('.plots-grid').append($container);
   return $container;
@@ -445,20 +445,28 @@ function ensurePlotContainer($plotsRow, plotType, obsId) {
  * @param {string} gtiQuery - Comma-separated GTI values to include.
  * @param {string} plotType - Kebab-case plot type identifier to request
  *   (converted to underscores before being sent to the backend).
- * @param {jQuery} $plotsRow - The observation's plots row, holding the target container.
+ * @param {jQuery} $plotsRow - Element holding the observation's `.plots-grid`.
  * @param {Object} [options={}] - Optional parameters.
  * @param {boolean} [options.applyScreening=false] - Whether to apply background screening.
  * @param {ScreeningParams} [options.screeningParams={}] - Screening parameters to pass to the
  *   backend.
+ * @param {string} [options.quality] - Pipeline quality; defaults to the search form's.
+ * @param {Array<{obsId: string, gtiQuery: string}>} [options.observations=[]] - Observations
+ *   to plot together instead of `obsId`; `obsId` then only names the plot container.
  * @returns {Promise<void>} Resolves once the plot has rendered or failed (never rejects,
  *   so `Promise.all` across multiple plot types isn't short-circuited by one failure).
  */
-function requestPlot(
+export function requestPlot(
   obsId,
   gtiQuery,
   plotType,
   $plotsRow,
-  { applyScreening = false, screeningParams = {} } = {}) {
+  {
+    applyScreening = false,
+    screeningParams = {},
+    quality = getSelectedQuality(),
+    observations = [],
+  } = {}) {
   const $container = ensurePlotContainer($plotsRow, plotType, obsId);
   const operationId = `plot-${plotType}-${obsId}-${Date.now()}`;
   const label = formatPlotTypeLabel(plotType);
@@ -466,12 +474,13 @@ function requestPlot(
 
   return fetchPlotData(
     obsId,
-    getSelectedQuality(),
+    quality,
     gtiQuery,
     [plotType],
     {
       applyScreening: applyScreening,
       screeningParams: screeningParams,
+      observations: observations,
     })
     .then((response) => {
       if (response.error) {

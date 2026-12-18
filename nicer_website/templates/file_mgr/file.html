@@ -20,9 +20,9 @@
       <span aria-current="page">File</span>
     </nav>
 
-    <section class="detail-file__intro" aria-labelledby="file-title">
+    <section class="about-intro" aria-labelledby="file-title">
       <p class="about-eyebrow">NASA NICER / ARCHIVE FILE</p>
-      <h1 class="about-title detail-file__title" id="file-title">File<br />preview<span class="about-period">.</span></h1>
+      <h1 class="about-title about-intro__title" id="file-title">File<br />preview<span class="about-period">.</span></h1>
       <p class="about-text about-lead detail-file__name">{{ file.name }}</p>
       <p class="about-text detail-file__path">{{ file.path }}</p>
       <div class="about-actions">
@@ -32,7 +32,7 @@
     </section>
 
     <section class="detail-preview" aria-label="File preview">
-      <div class="detail-preview__heading">
+      <div class="about-label-bar">
         <span>01 / PREVIEW</span>
         <span>{{ file.name }}</span>
       </div>

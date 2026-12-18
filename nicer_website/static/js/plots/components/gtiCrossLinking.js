@@ -14,7 +14,13 @@ export function initGTICrossLinking() {
     '[GTI Cross-Linking] Initializing GTI cross-linking for HID plots',
   );
 
-  const hidPlots = document.querySelectorAll('[id*="hardness-intensity"]');
+  // Plot containers are `#<plot-type>-<obsId>`; Plotly renders into their
+  // `.js-plotly-plot` child, which is what emits plotly_click.
+  const hidPlots = [
+    ...document.querySelectorAll('[id^="hardness-intensity-diagram-"]'),
+  ]
+    .map((container) => container.querySelector('.js-plotly-plot'))
+    .filter((plot) => plot && typeof plot.on === 'function');
 
   if (hidPlots.length === 0) {
     console.log('[GTI Cross-Linking] No HID plots found');
@@ -28,8 +34,10 @@ export function initGTICrossLinking() {
       return;
     }
 
-    // Extract obs ID from plot ID
-    const obsId = hidPlot.id.match(/hardness-intensity-diagram-(\d+)/)?.[1];
+    // Extract obs ID from the container's ID
+    const obsId = hidPlot
+      .closest('[id^="hardness-intensity-diagram-"]')
+      .id.match(/hardness-intensity-diagram-(\d+)/)?.[1];
 
     if (!obsId) {
       console.log(
@@ -117,7 +125,7 @@ function highlightGTIInPlots(gtiNumber, obsId) {
   ];
 
   plotSelectors.forEach((selector) => {
-    const plot = document.querySelector(selector);
+    const plot = document.querySelector(`${selector} .js-plotly-plot`);
     if (!plot) return;
 
     console.log(

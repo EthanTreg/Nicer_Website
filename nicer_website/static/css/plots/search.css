@@ -1,23 +1,53 @@
 /* Autocomplete and quality dropdowns in the plots search form (utils.js, dropdowns.js). */
 
-.dropdown,
-.dropdown__field,
-.dropdown__content,
-.dropdown__option {
+.dropdown {
+  position: relative;
   width: 100%;
 }
 
 .dropdown__content {
   position: absolute;
-  z-index: 1;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  max-height: 280px;
+  overflow-y: auto;
 }
 
-.dropdown__option {
+.dropdown__content.is-open:not(:empty) {
+  background: var(--plots-surface);
+  border: 1px solid var(--plots-border);
+  border-radius: 6px;
+  box-shadow: var(--plots-shadow);
+}
+
+/* Scoped to .dropdown to beat the button base rules. */
+.dropdown .dropdown__option {
   display: none;
-  padding: 6px;
-  font-size: var(--minor-font-size);
-  background-color: var(--bg-color);
-  border: 1px solid var(--border-color);
+  width: 100%;
+  padding: 8px 12px;
+  font: 400 13px/1.4 var(--font-primary);
+  color: var(--plots-ink);
+  text-align: left;
+  background: var(--plots-surface);
+  border: 0;
+  border-bottom: 1px solid var(--plots-rule);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dropdown .dropdown__option:last-child {
+  border-bottom: 0;
+}
+
+.dropdown .dropdown__option:hover,
+.dropdown .dropdown__option:focus-visible {
+  color: var(--plots-ink);
+  background: var(--plots-raised);
+  outline: none;
+  box-shadow: none;
+  transform: none;
 }
 
 .dropdown__content.is-open .dropdown__option {

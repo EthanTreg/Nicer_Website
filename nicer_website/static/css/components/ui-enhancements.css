@@ -1,6 +1,5 @@
 /* Shared UI effects from ui-enhancements.js: ripples, button states, tooltips, notifications. */
 
-.btn:hover,
 button:hover {
   transform: translateY(-2px);
 }
@@ -36,22 +35,6 @@ button:hover {
   width: var(--loading-width);
 }
 
-.fade-in {
-  animation: fade-in-up 0.6s ease-out forwards;
-}
-
-@keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* Tooltip: JS sets --tooltip-x and --tooltip-y from the target's position. */
 .tooltip {
   position: absolute;
@@ -79,21 +62,29 @@ button:hover {
   --notification-color: #3b82f6;
 
   position: fixed;
-  top: 20px;
+  top: 86px;
   right: 20px;
   z-index: 10000;
-  max-width: 400px;
-  padding: 1rem 1.5rem;
-  background: white;
+  max-width: 360px;
+  padding: 10px 12px 10px 16px;
+  font-size: 14px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
   border-left: 4px solid var(--notification-color);
-  border-radius: 0.75rem;
-  box-shadow: 0 10px 25px rgb(0 0 0 / 10%);
-  transition: transform 0.3s ease;
-  transform: translateX(100%);
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgb(15 23 42 / 10%);
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  transform: translateY(-8px);
 }
 
+/* Fades in rather than sliding from off-screen, which would widen the page on phones. */
 .notification.is-visible {
-  transform: translateX(0);
+  opacity: 1;
+  transform: none;
 }
 
 .notification--success {
@@ -114,16 +105,23 @@ button:hover {
   align-items: center;
 }
 
-.notification__close {
+/* Scoped to .notification to beat the button base rules. */
+.notification .notification__close {
+  flex-grow: 0;
+  padding: 2px 4px;
   margin-left: auto;
-  color: #6b7280;
+  color: var(--text-secondary);
   cursor: pointer;
   background: none;
   border: none;
+  box-shadow: none;
 }
 
-.notification__close:hover {
-  color: #374151;
+.notification .notification__close:hover {
+  color: var(--text-primary);
+  background: none;
+  box-shadow: none;
+  transform: none;
 }
 
 /* Background images lazy-loaded by performance.js, which sets --lazy-background. */

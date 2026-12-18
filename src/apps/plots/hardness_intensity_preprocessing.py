@@ -12,6 +12,8 @@ from numpy import ndarray
 
 from src.apps.plots.plots import data_plot
 
+logger: logging.Logger = logging.getLogger(__name__)
+
 def normalize_path(path: str) -> str:
     """
     Normalize a file path by removing double slashes and resolving relative paths.
@@ -87,6 +89,44 @@ def process_lc_file(filename: str) -> Tuple[ndarray, ndarray, ndarray, ndarray]:
     return time, soft_band, hard_band, intensity
 
 
+def mean_hardness_intensity(data_paths: list[str]) -> tuple[float, float] | None:
+    """
+    Average hardness and intensity of an observation from its GTI light curves.
+
+    Hardness is the ratio of the summed hard (4-12 keV) to soft (2-4 keV) rates, which
+    is less sensitive to noisy, low-count bins than averaging per-bin ratios.
+
+    Parameters
+    ----------
+    data_paths : list[str]
+        Paths to the observation's lightcurve files, one per GTI.
+
+    Returns
+    -------
+    tuple[float, float] | None
+        Hardness and mean intensity (counts/s), or None if no file has valid data.
+    """
+    soft_total: float = 0
+    hard_total: float = 0
+    intensities: list[ndarray] = []
+
+    for path in data_paths:
+        try:
+            _, soft_band, hard_band, intensity = process_lc_file(path)
+        except (OSError, ValueError) as error:
+            logger.warning(f'Could not process file {path}: {error}')
+            continue
+
+        mask: ndarray = (soft_band > 0) & (intensity > 0) & np.isfinite(hard_band)
+        soft_total += float(np.sum(soft_band[mask]))
+        hard_total += float(np.sum(hard_band[mask]))
+        intensities.append(intensity[mask])
+
+    if soft_total <= 0 or not intensities:
+        return None
+    return hard_total / soft_total, float(np.mean(np.concatenate(intensities)))
+
+
 def get_hid_data_and_plot(
     min_value: int,
     obs_id: int,
@@ -135,14 +175,14 @@ def get_hid_data_and_plot(
         if match:
             path_by_gti[int(match.group(1))] = p
 
-    # Process each requested GTI using its corresponding path.
-    # Prefer explicit path mapping; otherwise fall back to zipped pairing when
-    # caller already passed aligned data_paths/gti_numbers.
+    # Process each requested GTI using its corresponding path. Aligned
+    # data_paths/gti_numbers are paired by position, as GTI numbers repeat when
+    # the files come from several observations; otherwise match on the file name.
     for idx, gti_number in enumerate(gti_numbers):
-        lc_path: str | None = path_by_gti.get(gti_number)
-
-        if lc_path is None and len(data_paths) == len(gti_numbers):
-            lc_path = data_paths[idx]
+        lc_path: str | None = (
+            data_paths[idx] if len(data_paths) == len(gti_numbers)
+            else path_by_gti.get(gti_number)
+        )
 
         if lc_path is None:
             logger.warning(

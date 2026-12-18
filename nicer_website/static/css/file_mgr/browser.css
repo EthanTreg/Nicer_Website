@@ -1,48 +1,9 @@
 /*
  * Data browser directory and file pages (templates/file_mgr/, file_mgr.js). Builds on the
- * editorial layout in pages/editorial.css.
+ * editorial layout and tool-page classes in pages/editorial.css.
  */
 
-.about-page {
-  --about-divider: #c6cdd6;
-  --about-link-hover: #0b3d91;
-}
-
-.dark .about-page {
-  --about-divider: #334155;
-  --about-link-hover: #93c5fd;
-}
-
-.detail-breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  padding: 22px 0;
-  font-size: 12px;
-  color: var(--about-subtle);
-  border-bottom: 1.5px solid var(--about-line);
-}
-
-.detail-breadcrumb__link {
-  color: var(--about-link);
-}
-
 /* Directory page */
-.archive-intro {
-  padding: 70px 0 60px;
-  border-bottom: 1.5px solid var(--about-line);
-}
-
-.archive-intro__title {
-  margin: 0 0 24px;
-  font-size: clamp(44px, 5vw, 76px);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
-}
-
 .archive-listing {
   min-height: 380px;
   padding: 48px 0 90px;
@@ -110,19 +71,6 @@
 }
 
 /* File page */
-.detail-file__intro {
-  padding: 70px 0 60px;
-  border-bottom: 1.5px solid var(--about-line);
-}
-
-.detail-file__title {
-  margin: 0 0 24px;
-  font-size: clamp(44px, 5vw, 76px);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.045em;
-}
-
 .detail-file__name {
   max-width: 850px;
   overflow-wrap: anywhere;
@@ -138,19 +86,6 @@
   padding: 52px 0 80px;
 }
 
-.detail-preview__heading {
-  display: flex;
-  gap: 20px;
-  justify-content: space-between;
-  padding-bottom: 16px;
-  margin-bottom: 22px;
-  font: 600 11px/1.6 var(--font-primary);
-  color: var(--about-subtle);
-  letter-spacing: 0.07em;
-  overflow-wrap: anywhere;
-  border-bottom: 1.5px solid var(--about-line);
-}
-
 .detail-preview__image {
   display: block;
   max-width: 100%;
@@ -164,11 +99,7 @@
   text-align: center;
 }
 
-.detail-breadcrumb,
-.archive-intro,
-.archive-columns__column + .archive-columns__column,
-.detail-file__intro,
-.detail-preview__heading {
+.archive-columns__column + .archive-columns__column {
   border-image-source: var(--zigzag-border);
   border-image-slice: 6;
   border-image-width: 3;
@@ -176,11 +107,6 @@
 }
 
 @media (max-width: 680px) {
-  .archive-intro,
-  .detail-file__intro {
-    padding: 48px 0;
-  }
-
   .archive-columns {
     grid-template-columns: 1fr;
   }

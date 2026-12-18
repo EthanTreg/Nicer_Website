@@ -9,9 +9,6 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function initializeEnhancements() {
-  // Add smooth fade-in animations
-  setupScrollAnimations();
-
   // Enhanced navigation
   setupNavigationEnhancements();
 
@@ -23,42 +20,6 @@ function initializeEnhancements() {
 
   // Add keyboard shortcuts
   setupKeyboardShortcuts();
-}
-
-/**
- * Setup scroll-triggered animations
- */
-function setupScrollAnimations() {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('fade-in');
-
-          // Add staggered animation for grid items
-          if (entry.target.classList.contains('grid')) {
-            const children = entry.target.children;
-            Array.from(children).forEach((child, index) => {
-              setTimeout(() => {
-                child.classList.add('fade-in');
-              }, index * 100);
-            });
-          }
-        }
-      });
-    },
-    {
-      threshold: 0.1,
-      rootMargin: '0px 0px -50px 0px',
-    },
-  );
-
-  // Observe elements for animation
-  document
-    .querySelectorAll('.card')
-    .forEach((el) => {
-      observer.observe(el);
-    });
 }
 
 /**
@@ -108,7 +69,7 @@ function createRippleEffect(event, element) {
  * Enhanced button interactions
  */
 function setupButtonEnhancements() {
-  const buttons = document.querySelectorAll('.btn, button');
+  const buttons = document.querySelectorAll('button');
 
   buttons.forEach((button) => {
     // Add loading state for buttons with data-loading attribute

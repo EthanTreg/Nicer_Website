@@ -18,6 +18,8 @@
   --about-surface: #fff;
   --about-pill-hover: #334155;
   --about-focus: #3b82f6;
+  --about-divider: #c6cdd6;
+  --about-link-hover: #0b3d91;
   --about-fabric-line: rgb(0 0 0 / 15%);
   --zigzag-border: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2018%2018%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238795a6%22%20stroke-width%3D%221%22%3E%3Cpath%20d%3D%22M0%203L3%201L6%203L9%205L12%203L15%201L18%203M0%2015L3%2013L6%2015L9%2017L12%2015L15%2013L18%2015M3%200L1%203L3%206L5%209L3%2012L1%2015L3%2018M15%200L13%203L15%206L17%209L15%2012L13%2015L15%2018%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E');
 
@@ -39,6 +41,8 @@
   --about-faint: #334155;
   --about-surface: #0f172a;
   --about-pill-hover: #cbd5e1;
+  --about-divider: #334155;
+  --about-link-hover: #93c5fd;
   --about-fabric-line: rgb(255 255 255 / 12%);
 }
 
@@ -675,6 +679,50 @@
   letter-spacing: 0.07em;
 }
 
+/* Tool pages (data browser, interactive plots): breadcrumb, short intro and section label bars. */
+.detail-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 22px 0;
+  font-size: 12px;
+  color: var(--about-subtle);
+  border-bottom: 1.5px solid var(--about-line);
+}
+
+.detail-breadcrumb__link {
+  color: var(--about-link);
+}
+
+.about-intro {
+  padding: 70px 0 60px;
+  border-bottom: 1.5px solid var(--about-line);
+}
+
+.about-intro__title {
+  margin: 0 0 24px;
+  font-size: clamp(44px, 5vw, 76px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+/* Numbered label above a section, e.g. "01 / CONTENTS ... NICER ARCHIVE". */
+.about-label-bar {
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  margin-bottom: 22px;
+  font: 600 11px/1.6 var(--font-primary);
+  color: var(--about-subtle);
+  letter-spacing: 0.07em;
+  overflow-wrap: anywhere;
+  border-bottom: 1.5px solid var(--about-line);
+}
+
 /* Repeating zigzag dividers on every bordered edge. */
 .about-opening,
 .about-opening__copy,
@@ -696,7 +744,10 @@
 .detail-cards,
 .detail-cards__item,
 .detail-not-found,
-.detail-not-found__copy {
+.detail-not-found__copy,
+.detail-breadcrumb,
+.about-intro,
+.about-label-bar {
   border-image-source: var(--zigzag-border);
   border-image-slice: 6;
   border-image-width: 3;
@@ -763,6 +814,10 @@
 @media (max-width: 680px) {
   .about-shell {
     padding: 0 24px;
+  }
+
+  .about-intro {
+    padding: 48px 0;
   }
 
   .about-opening {

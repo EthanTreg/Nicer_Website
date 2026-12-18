@@ -1,18 +1,9 @@
 /* Main stylesheet for NASA NICER website */
 
 :root {
-  /* NASA brand colors */
-  --nasa-blue: #0b3d91;
-  --nasa-red: #fc3d21;
-  --nasa-white: #fff;
-  --space-black: #0a0a0a;
-  --star-silver: #c0c0c0;
-  --nebula-purple: #5d4e75;
-
   /* NICER specific colors */
   --nicer-blue: #1e3a8a;
   --nicer-light-blue: #3b82f6;
-  --nicer-gold: #fbbf24;
 
   /* Neutral colors */
   --text-primary: #1f2937;
@@ -21,49 +12,16 @@
   --bg-secondary: #f8fafc;
   --border-color: #e5e7eb;
   --bg-color: #f9f9f9;
-  --hover-color: #f0f0f0;
   --row-border: #e5e7eb;
-  --alternate-row: #f8fafc;
-  --header-bg: #0b3d91;
-  --header-text: #fff;
-
-  /* Gradients */
-  --space-gradient: linear-gradient(
-    135deg,
-    #0a0a0a 0%,
-    #1a1a2e 50%,
-    #16213e 100%
-  );
-  --aurora-gradient: linear-gradient(
-    45deg,
-    var(--nicer-blue),
-    var(--nicer-light-blue),
-    var(--nebula-purple)
-  );
 
   /* Typography */
   --font-primary: 'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto,
     sans-serif;
   --font-mono: 'Fira Code', 'Monaco', 'Cascadia Code', monospace;
   --major-font-size: 16px;
-  --minor-font-size: 12px;
 
   /* Spacing */
-  --spacing-xs: 0.25rem;
-  --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
-  --spacing-lg: 1.5rem;
-  --spacing-xl: 2rem;
-  --spacing-2xl: 3rem;
-  --spacing-3xl: 4rem;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 5%);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 10%),
-    0 4px 6px -4px rgb(0 0 0 / 10%);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 10%),
-    0 8px 10px -6px rgb(0 0 0 / 10%);
 }
 
 /* Reset and base styles */
@@ -275,17 +233,7 @@ th {
 }
 
 /* Layout */
-.container {
-  max-width: 1200px;
-  padding: 0 var(--spacing-md);
-  margin: 0 auto;
-}
-
-.section {
-  padding: var(--spacing-3xl) 0;
-}
-
-/* Wrapping flex rows of equal-growth columns (plots search form, file browser). */
+/* Wrapping flex rows of equal-growth columns (GTI selection form in gtiComponents.js). */
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -399,126 +347,8 @@ th {
   text-decoration: none;
 }
 
-/* Hero Section */
-.hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 80vh;
-  padding: var(--spacing-3xl) 0;
-  overflow: hidden;
-  color: white;
-  background: var(--space-gradient);
-}
-
-.hero::before {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><circle cx="200" cy="200" r="2" fill="white" opacity="0.8"/><circle cx="800" cy="300" r="1" fill="white" opacity="0.6"/><circle cx="300" cy="700" r="1.5" fill="white" opacity="0.7"/><circle cx="600" cy="100" r="1" fill="white" opacity="0.5"/><circle cx="900" cy="600" r="2" fill="white" opacity="0.9"/><circle cx="100" cy="800" r="1" fill="white" opacity="0.4"/><circle cx="700" cy="500" r="1.5" fill="white" opacity="0.8"/></svg>');
-  animation: twinkle 20s linear infinite;
-}
-
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.8;
-  }
-
-  50% {
-    opacity: 0.3;
-  }
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-}
-
-.hero h1 {
-  margin-bottom: var(--spacing-lg);
-  background: linear-gradient(
-    45deg,
-    white,
-    var(--nicer-gold),
-    var(--star-silver)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.hero-subtitle {
-  max-width: 600px;
-  margin-right: auto;
-  margin-bottom: var(--spacing-xl);
-  margin-left: auto;
-  font-size: 1.25rem;
-  color: var(--star-silver);
-}
-
-/* Cards */
-.card {
-  padding: var(--spacing-xl);
-  background: white;
-  border: 1px solid var(--border-color);
-  border-radius: 1rem;
-  box-shadow: var(--shadow-lg);
-  transition: all 0.3s ease;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-xl);
-  transform: translateY(-4px);
-}
-
-/* Buttons */
-.btn {
-  display: inline-flex;
-  gap: var(--spacing-sm);
-  align-items: center;
-  padding: var(--spacing-md) var(--spacing-xl);
-  font-size: 1rem;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  border: none;
-  border-radius: 0.75rem;
-  transition: all 0.2s ease;
-}
-
-.btn-primary {
-  color: white;
-  background: var(--aurora-gradient);
-}
-
-.btn-primary:hover {
-  color: white;
-  text-decoration: none;
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-
-.btn-outline {
-  color: var(--nicer-light-blue);
-  background: transparent;
-  border: 2px solid var(--nicer-light-blue);
-}
-
-.btn-outline:hover {
-  color: white;
-  text-decoration: none;
-  background: var(--nicer-light-blue);
-}
-
 /* Responsive Design */
 @media (max-width: 768px) {
-  .hero {
-    min-height: 60vh;
-    padding: var(--spacing-xl) 0;
-  }
-
   .site-header {
     padding: 0 1.5rem;
   }
@@ -547,10 +377,6 @@ th {
 
   .site-header__search {
     display: none;
-  }
-
-  .container {
-    padding: 0 var(--spacing-sm);
   }
 }
 

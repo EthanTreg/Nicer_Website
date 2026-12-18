@@ -5,106 +5,125 @@
  * table also reach the nested GTI table.
  */
 
-/* Horizontally scrollable card around a table. */
+/* Horizontally scrollable panel around a table. */
 .info-container {
   width: 100%;
-  margin: 1.5rem 0;
   overflow-x: auto;
-  scrollbar-color: var(--nicer-light-blue) var(--bg-color);
+  scrollbar-color: var(--plots-border) transparent;
   scrollbar-width: thin;
-  border-radius: 0.75rem;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%);
+  background: var(--plots-surface);
+  border: 1px solid var(--plots-border);
+  border-radius: 8px;
+  box-shadow: var(--plots-shadow);
   -webkit-overflow-scrolling: touch;
 }
 
-.info-container::-webkit-scrollbar {
-  height: 8px;
+/* Tables: flat, replacing the rounded card of the table base style. */
+.plots-page .data-table,
+.plots-page .gti-table {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--plots-ink);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.info-container::-webkit-scrollbar-track {
-  background: var(--bg-color);
-  border-radius: 4px;
-}
-
-.info-container::-webkit-scrollbar-thumb {
-  background: var(--nicer-light-blue);
-  border-radius: 4px;
-}
-
-.info-container::-webkit-scrollbar-thumb:hover {
-  background: var(--nicer-blue);
-}
-
-/* ObsID table */
-.data-table {
+.plots-page .data-table {
   min-width: 650px;
-  margin-bottom: 1.5rem;
-  font-size: 14px;
   table-layout: fixed;
 }
 
 .data-table .data-table__heading,
 .data-table .data-table__cell {
-  padding: 0.75rem 0.5rem;
+  padding: 10px 12px;
+  color: var(--plots-ink);
+  border: 1px solid var(--plots-rule);
 }
 
 .data-table .data-table__heading {
   position: sticky;
   top: 0;
   z-index: 0;
-  font-weight: 500;
-  color: var(--header-text);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--plots-muted);
   text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   white-space: nowrap;
-  background-color: var(--header-bg);
+  background-color: var(--plots-raised);
+}
+
+/* The outer table's edge cells sit against the panel border. */
+.info-container > .data-table > tbody > tr > :first-child,
+.info-container > .data-table > tr > :first-child {
+  border-left: 0;
+}
+
+.info-container > .data-table > tbody > tr > :last-child,
+.info-container > .data-table > tr > :last-child {
+  border-right: 0;
 }
 
 .checkbox-label {
   display: flex;
+  gap: 8px;
   align-items: center;
-  justify-content: space-evenly;
+  justify-content: center;
   font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
 }
 
 .data-table__row--obs {
-  background-color: #fff;
+  background-color: var(--plots-surface);
 }
 
 .data-table__row--obs:hover {
-  background-color: var(--hover-color);
+  background-color: var(--plots-raised);
 }
 
-.data-table__row--obs .data-table__cell {
+.data-table .data-table__row--obs .data-table__cell {
   font-weight: 500;
 }
 
-.data-table__row--details > .data-table__cell {
+.data-table .data-table__row--details > .data-table__cell {
   padding: 0;
 }
 
 /* GTI table (inside a details row) */
-.gti-table {
-  margin: 0;
+.plots-page .gti-table {
   border: none;
 }
 
 .gti-table .data-table__heading {
-  font-weight: 500;
-  color: #333;
-  background-color: #f0f0f0;
+  color: var(--plots-subtle);
+  background-color: var(--plots-stripe);
   border-top: none;
 }
 
 .gti-table .data-table__cell {
-  background-color: #fff;
+  background-color: var(--plots-surface);
 }
 
 .gti-table__row:nth-child(even) .data-table__cell {
-  background-color: var(--alternate-row);
+  background-color: var(--plots-stripe);
 }
 
 .gti-table__row .data-table__cell:first-child {
-  padding-left: 2rem;
+  text-align: center;
+}
+
+.gti-table .data-table__heading:first-child,
+.gti-table .data-table__cell:first-child {
+  border-left: 0;
+}
+
+.gti-table .data-table__heading:last-child,
+.gti-table .data-table__cell:last-child {
+  border-right: 0;
 }
 
 .data-table .data-table__cell:not(:first-child, :last-child),
@@ -114,8 +133,8 @@
 
 .data-table .data-table__cell:empty::before,
 .gti-table .data-table__cell:empty::before {
-  color: #999;
-  content: '-';
+  color: var(--plots-subtle);
+  content: '–';
 }
 
 .gti-table .data-table__heading:last-child,
@@ -126,72 +145,32 @@
 }
 
 /* Highlighted when a point in the HID is clicked (gtiCrossLinking.js). */
-.gti-table__row.is-highlighted {
-  background-color: #fff3cd !important;
-  border-left: 4px solid #ffc107;
-  transition: background-color 0.3s ease;
+.gti-table__row.is-highlighted .data-table__cell {
+  background-color: var(--plots-highlight);
   animation: gti-pulse 1s ease-in-out;
 }
 
-@keyframes gti-pulse {
-  0%,
-  100% {
-    background-color: #fff3cd;
-  }
+.gti-table__row.is-highlighted .data-table__cell:first-child {
+  box-shadow: inset 4px 0 var(--plots-highlight-edge);
+}
 
+@keyframes gti-pulse {
   50% {
-    background-color: #ffe69c;
+    background-color: var(--plots-highlight-strong);
   }
 }
 
 /* Show GTIs / Plot / Download buttons in each observation row. */
-.data-table__row--obs .obs-actions {
+.obs-actions {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  align-items: center;
-  min-width: 120px;
-  padding: 6px;
+  align-items: stretch;
+  max-width: 120px;
+  margin: 0 auto;
 }
 
-.data-table__row--obs .obs-actions .obs-actions__button {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  justify-content: center;
-  width: 100px;
-  padding: 6px 8px;
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  text-transform: none;
-  white-space: nowrap;
-  cursor: pointer;
-  border: 1px solid;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-}
-
-.data-table__row--obs .obs-actions .btn-primary {
-  color: white;
-  background-color: var(--nicer-light-blue);
-  border-color: var(--nicer-light-blue);
-}
-
-.data-table__row--obs .obs-actions .btn-primary:hover {
-  background-color: var(--nicer-blue);
-  border-color: var(--nicer-blue);
-  box-shadow: 0 2px 4px rgb(0 0 0 / 10%);
-  transform: translateY(-1px);
-}
-
-.data-table__row--obs .obs-actions .obs-actions__button.btn-sm {
-  padding: 5px 8px;
-  font-size: 11px;
-}
-
-.data-table__row--obs .obs-actions .obs-actions__icon {
+.obs-actions__icon {
   font-size: 11px;
 }
 
@@ -207,10 +186,7 @@
 }
 
 .data-table--observations .data-table__heading:nth-child(3),
-.data-table--observations .data-table__cell:nth-child(3) {
-  width: 90px;
-}
-
+.data-table--observations .data-table__cell:nth-child(3),
 .data-table--observations .data-table__heading:nth-child(4),
 .data-table--observations .data-table__cell:nth-child(4) {
   width: 90px;
@@ -223,26 +199,22 @@
 
 .data-table--observations .data-table__heading:last-child,
 .data-table--observations .data-table__cell:last-child {
-  width: 130px;
+  width: 140px;
   text-align: center;
   vertical-align: middle;
 }
 
 /* Multi-observation source tables and per-observation plot grids. */
-.data-table .data-table__cell.data-table__cell--compact {
-  padding: 8px 12px;
-  border-bottom: 1px solid #ddd;
+.source-name-header {
+  margin: 0 0 16px;
+  font-size: 22px;
+  color: var(--plots-ink);
+  letter-spacing: -0.02em;
 }
 
+.data-table .data-table__cell.data-table__cell--compact,
 .data-table .data-table__heading.data-table__heading--compact {
   padding: 8px 12px;
-}
-
-.data-table .select-observation-button {
-  padding: 4px 8px;
-  cursor: pointer;
-  border: 1px solid #ccc;
-  border-radius: 4px;
 }
 
 .tables-grid {
@@ -252,8 +224,13 @@
   margin: 20px 0;
 }
 
+.tables-grid .data-table {
+  border: 1px solid var(--plots-border);
+}
+
 .data-table .data-table__cell.data-table__cell--plots {
-  padding: 12px;
+  padding: 16px;
+  background: var(--plots-stripe);
 }
 
 .plots-grid {
@@ -265,41 +242,30 @@
 .plots-grid__item {
   flex: 1 1 320px;
   min-width: 320px;
+  padding: 12px;
+  text-align: left;
+  background: var(--plots-surface);
+  border: 1px solid var(--plots-border);
+  border-radius: 8px;
+  box-shadow: var(--plots-shadow);
 }
 
-.gti-cross-link-toggle {
-  padding: 8px 16px;
+.plots-grid__title {
+  padding-bottom: 8px;
+  margin: 0 0 12px;
+  font: 600 11px/1.6 var(--font-primary);
+  color: var(--plots-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  border-bottom: 1px solid var(--plots-rule);
+}
+
+.plots-page .gti-cross-link-toggle {
   margin: 10px 0;
-  font-size: 14px;
-  color: white;
-  cursor: pointer;
-  background-color: #6c757d;
-  border: none;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.gti-cross-link-toggle:hover {
-  background-color: #5a6268;
-}
-
-.gti-cross-link-toggle.is-active {
-  background-color: #28a745;
-}
-
-.gti-cross-link-toggle.is-active:hover {
-  background-color: #218838;
-}
-
-@media screen and (max-width: 600px) {
-  .data-table,
-  .gti-table {
-    font-size: 12px;
-  }
 }
 
 @media (max-width: 768px) {
-  .data-table {
+  .plots-page .data-table {
     min-width: 600px;
   }
 
@@ -308,24 +274,10 @@
     width: 110px;
   }
 
-  .data-table__row--obs .obs-actions {
-    gap: 4px;
-    min-width: 120px;
-  }
-
-  .data-table__row--obs .obs-actions .obs-actions__button {
-    gap: 2px;
-    width: 85px;
-    padding: 4px 6px;
-    font-size: 9px;
-  }
-
-  .data-table__row--obs .obs-actions .obs-actions__icon {
-    font-size: 8px;
-  }
-
   .data-table--observations .data-table__heading:nth-child(1),
-  .data-table--observations .data-table__cell:nth-child(1) {
+  .data-table--observations .data-table__cell:nth-child(1),
+  .data-table--observations .data-table__heading:nth-child(5),
+  .data-table--observations .data-table__cell:nth-child(5) {
     width: 110px;
   }
 
@@ -335,39 +287,34 @@
   }
 
   .data-table--observations .data-table__heading:nth-child(3),
-  .data-table--observations .data-table__cell:nth-child(3) {
-    width: 80px;
-  }
-
+  .data-table--observations .data-table__cell:nth-child(3),
   .data-table--observations .data-table__heading:nth-child(4),
   .data-table--observations .data-table__cell:nth-child(4) {
     width: 80px;
   }
 
-  .data-table--observations .data-table__heading:nth-child(5),
-  .data-table--observations .data-table__cell:nth-child(5) {
-    width: 110px;
-  }
-
   .data-table--observations .data-table__heading:last-child,
   .data-table--observations .data-table__cell:last-child {
-    width: 110px;
+    width: 120px;
+  }
+
+  .plots-grid__item {
+    min-width: 260px;
   }
 }
 
 @media (max-width: 480px) {
-  .info-container {
-    margin: 1rem 0;
-    border-radius: 0.5rem;
+  .plots-page .data-table,
+  .plots-page .gti-table {
+    font-size: 12px;
   }
 
-  .data-table {
+  .plots-page .data-table {
     min-width: 550px;
-    font-size: 12px;
   }
 
   .data-table .data-table__heading,
   .data-table .data-table__cell {
-    padding: 0.5rem 0.25rem;
+    padding: 8px 6px;
   }
 }

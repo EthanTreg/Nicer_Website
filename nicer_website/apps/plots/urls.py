@@ -13,5 +13,6 @@ urlpatterns = [
     path('download', download_utils.download_data, name='download_data'),
     path('fetch_plot_data', views.fetch_plot_data, name='fetch_plot_data'),
     path('fetch_partial_obs', views.fetch_partial_obs, name='fetch_partial_obs'),
+    path('fetch_source_summary', views.fetch_source_summary, name='fetch_source_summary'),
     # path('fetch_partial_obs/<int:count>', views.fetch_partial_obs, name='fetch_partial_obs'),
 ]

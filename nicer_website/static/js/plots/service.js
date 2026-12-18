@@ -1,4 +1,5 @@
-/* global FETCH_PLOT_URL FETCH_OBS_DATA_URL FETCH_PARTIAL_OBS_URL FETCH_PLOT_DATA_URL */
+/* global FETCH_PLOT_URL FETCH_OBS_DATA_URL FETCH_PARTIAL_OBS_URL FETCH_PLOT_DATA_URL
+   FETCH_SOURCE_SUMMARY_URL */
 
 const CSRF_TOKEN = $("input[name='csrfmiddlewaretoken']").val()
 
@@ -85,6 +86,8 @@ export async function fetchPartialObs(obsSearch, partial) {
  * @param {boolean} [options.applyScreening=false] - Whether to apply background screening.
  * @param {ScreeningParams} [options.screeningParams={}] - Screening parameters to pass to the
  *   backend.
+ * @param {Array<{obsId: string, gtiQuery: string}>} [options.observations=[]] - Several
+ *   observations, each with its GTI query, to plot together instead of `obsId`.
  * @returns {Promise<*>} - A promise that resolves to the JSON response from the server containing
  * the plot data.
  */
@@ -93,7 +96,7 @@ export async function fetchPlotData(
   quality,
   gtiQuery,
   plotTypes,
-  { applyScreening = false, screeningParams = {} } = {}) {
+  { applyScreening = false, screeningParams = {}, observations = [] } = {}) {
   return fetchData(FETCH_PLOT_DATA_URL, 'POST', {
     obsId,
     quality,
@@ -101,5 +104,19 @@ export async function fetchPlotData(
     plotTypes,
     applyScreening,
     screeningParams,
+    observations,
   });
+}
+
+/**
+ * Fetches a summary of every observation of a source: start time, GTI count, hardness and
+ * mean intensity, for the global HID and long-term light curve.
+ *
+ * @param {string} source - Source name.
+ * @param {string} quality - The data pre-processing level.
+ * @returns {Promise<Object>} - A promise that resolves to `{source, observations}` or
+ * `{error}`.
+ */
+export async function fetchSourceSummary(source, quality) {
+  return fetchData(FETCH_SOURCE_SUMMARY_URL, 'POST', { source, quality });
 }

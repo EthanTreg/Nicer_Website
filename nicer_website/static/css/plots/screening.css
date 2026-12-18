@@ -1,14 +1,14 @@
 /* Background-screening flags on GTI table rows (flagScreenedGTIs in gtiPlots.js). */
 
-.gti-table__row--screening-failed {
-  position: relative;
-  background-color: rgb(217 83 79 / 15%) !important;
+.gti-table__row--screening-failed .data-table__cell,
+.gti-table__row--screening-failed:nth-child(even) .data-table__cell {
+  background-color: var(--plots-danger-tint);
 }
 
 .gti-table__row--screening-failed .data-table__cell:first-child::after {
   margin-left: 6px;
   font-size: 12px;
-  color: #d9534f;
+  color: var(--plots-danger);
   cursor: help;
   content: '⚠';
 }
@@ -23,17 +23,16 @@
   margin-left: 4px;
   font-size: 10px;
   font-weight: 600;
+  color: #fff;
   vertical-align: middle;
   border-radius: 3px;
 }
 
 .screening-badge--failed {
-  color: #fff;
   background-color: #d9534f;
 }
 
 .screening-badge--passed {
-  color: #fff;
   background-color: #5cb85c;
 }
 
@@ -71,9 +70,5 @@
 @keyframes screening-notification-in {
   from {
     opacity: 0;
-  }
-
-  to {
-    opacity: 1;
   }
 }

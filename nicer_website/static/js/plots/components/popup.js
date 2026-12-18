@@ -91,8 +91,8 @@ function ensurePopupSkeleton() {
         <div class="checkbox-popup__toggle-section"></div>
         <p class="checkbox-popup__error" hidden></p>
         <div class="checkbox-popup__footer">
-          <button type="button" class="btn btn-secondary btn-sm checkbox-popup__cancel">Cancel</button>
-          <button type="button" class="btn btn-primary btn-sm checkbox-popup__submit">Submit</button>
+          <button type="button" class="plots-button checkbox-popup__cancel">Cancel</button>
+          <button type="button" class="plots-button plots-button--primary checkbox-popup__submit">Submit</button>
         </div>
       </div>
     </div>

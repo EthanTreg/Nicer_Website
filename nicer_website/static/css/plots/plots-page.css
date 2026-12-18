@@ -1,141 +1,232 @@
-/* Layout of the interactive plots page (templates/plots/plot.html). */
+/*
+ * Interactive plots page (templates/plots/plot.html): search form, shared controls and buttons,
+ * and results layout. Builds on the editorial tool-page layout in pages/editorial.css.
+ *
+ * The tokens sit on :root, not .plots-page, because popups, the status bar and notifications
+ * are appended to <body>. This file is only loaded on the plots page.
+ */
 
-/* Hero: shorter than the site hero, and keeps the space gradient in dark mode. */
-.plots-hero.hero,
-.dark .plots-hero.hero {
+:root {
+  --plots-ink: #111827;
+  --plots-muted: #4b5563;
+  --plots-subtle: #6b7280;
+  --plots-surface: #fff;
+  --plots-field: #fbfcfd;
+  --plots-raised: #f3f4f6;
+  --plots-stripe: #f8fafc;
+  --plots-border: #b8bec7;
+  --plots-border-strong: #7d8590;
+  --plots-rule: #e5e7eb;
+  --plots-primary-hover: #334155;
+  --plots-focus: #3b82f6;
+  --plots-focus-ring: rgb(107 114 128 / 14%);
+  --plots-overlay: rgb(15 23 42 / 55%);
+  --plots-shadow: 0 1px 2px rgb(15 23 42 / 4.5%), 0 6px 16px rgb(15 23 42 / 7.5%);
+  --plots-highlight: #fff3cd;
+  --plots-highlight-strong: #ffe69c;
+  --plots-highlight-edge: #d4a72c;
+  --plots-success: #16a34a;
+  --plots-success-tint: #f0fdf4;
+  --plots-danger: #dc2626;
+  --plots-danger-tint: rgb(220 38 38 / 10%);
+  --plots-compare: #d97706;
+  --plots-compare-tint: rgb(217 119 6 / 10%);
+}
+
+:root.dark {
+  --plots-ink: #f1f5f9;
+  --plots-muted: #cbd5e1;
+  --plots-subtle: #94a3b8;
+  --plots-surface: #0f172a;
+  --plots-field: #1e293b;
+  --plots-raised: #273449;
+  --plots-stripe: #131d33;
+  --plots-border: #475569;
+  --plots-border-strong: #94a3b8;
+  --plots-rule: #334155;
+  --plots-primary-hover: #cbd5e1;
+  --plots-focus-ring: rgb(148 163 184 / 25%);
+  --plots-overlay: rgb(2 6 23 / 70%);
+  --plots-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 16px rgb(0 0 0 / 35%);
+  --plots-highlight: rgb(250 204 21 / 16%);
+  --plots-highlight-strong: rgb(250 204 21 / 30%);
+  --plots-highlight-edge: #facc15;
+  --plots-success: #4ade80;
+  --plots-success-tint: rgb(74 222 128 / 10%);
+  --plots-danger: #f87171;
+  --plots-danger-tint: rgb(248 113 113 / 14%);
+  --plots-compare: #f59e0b;
+  --plots-compare-tint: rgb(245 158 11 / 14%);
+}
+
+/*
+ * Text inputs and selects. Scoped to .plots-page to beat the input[type='text'] base and
+ * .dark input rules.
+ */
+.plots-page .plots-control {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  margin: 0;
+  font: 400 14px/1.4 var(--font-primary);
+  color: var(--plots-ink);
+  background: var(--plots-field);
+  border: 1px solid var(--plots-border);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 1px rgb(15 23 42 / 2.5%);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.plots-page .plots-control::placeholder {
+  color: var(--plots-subtle);
+}
+
+.plots-page .plots-control:hover {
+  border-color: var(--plots-border-strong);
+}
+
+.plots-page .plots-control:focus {
+  border-color: var(--plots-border-strong);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--plots-focus-ring);
+  transform: none;
+}
+
+/* Read-only input that opens a list of options (quality). */
+.plots-page .plots-control--select {
+  cursor: pointer;
+}
+
+/*
+ * Buttons on the page and in its popups. :is() lifts the specificity above the button,
+ * button:hover and .dark button base rules.
+ */
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button {
+  display: inline-flex;
+  flex-grow: 0;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  font: 600 13px/1.2 var(--font-primary);
+  color: var(--plots-ink);
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--plots-surface);
+  border: 1px solid var(--plots-border);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button:hover {
+  color: var(--plots-ink);
+  background: var(--plots-raised);
+  border-color: var(--plots-border-strong);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  transform: none;
+}
+
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button:focus-visible {
+  outline: 2px solid var(--plots-focus);
+  outline-offset: 2px;
+}
+
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button--primary,
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button.is-active {
+  color: var(--plots-surface);
+  background: var(--plots-ink);
+  border-color: var(--plots-ink);
+}
+
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button--primary:hover,
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button.is-active:hover {
+  color: var(--plots-surface);
+  background: var(--plots-primary-hover);
+  border-color: var(--plots-primary-hover);
+}
+
+:is(.plots-page, .checkbox-popup, .gti-popup) .plots-button--small {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* Checkboxes: graphite instead of the blue base style. */
+:is(.plots-page, .checkbox-popup, .gti-popup) input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background: var(--plots-field);
+  border: 1px solid var(--plots-border-strong);
+  border-radius: 4px;
+}
+
+:is(.plots-page, .checkbox-popup, .gti-popup) input[type='checkbox']::before {
   display: flex;
   align-items: center;
-  min-height: 40vh;
-  background: var(--space-gradient);
-}
-
-.plots-hero__content {
-  color: white;
-  text-align: center;
-}
-
-.plots-hero .plots-hero__title {
-  margin-bottom: 1rem;
-  font-size: 3rem;
-  background: linear-gradient(45deg, white, #fbbf24, #c0c0c0);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.plots-hero__subtitle {
-  max-width: 800px;
-  margin: 0 auto;
-  font-size: 1.25rem;
-  opacity: 0.9;
-}
-
-.plots-search {
-  padding: 2rem 0;
-  background: var(--bg-secondary);
-}
-
-.plots-search__card,
-.plots-search__card:hover {
-  padding: 2rem;
-  border-radius: 1rem;
-  box-shadow: 0 8px 25px rgb(0 0 0 / 10%);
-}
-
-.plots-search__title {
-  margin-bottom: 1.5rem;
-  color: var(--text-primary);
-  text-align: center;
-}
-
-.plots-search__form {
-  margin-bottom: 0;
-}
-
-.plots-search__row {
-  gap: 1rem;
-  align-items: end;
-}
-
-.plots-search__submit-column {
-  display: flex;
-  align-items: end;
-}
-
-.plots-search__submit {
-  width: 100%;
-  padding: 1rem;
-  font-size: 1rem;
-}
-
-.advanced-search-toggle {
-  margin-top: 1rem;
-  text-align: center;
-}
-
-.advanced-search {
-  padding: 2rem;
-  margin-top: 2rem;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color);
-  border-radius: 0.75rem;
-}
-
-.advanced-search__title {
-  margin-bottom: 1.5rem;
-  color: var(--text-primary);
-}
-
-.advanced-search__row {
-  gap: 1rem;
-}
-
-.advanced-search__row + .advanced-search__row {
-  margin-top: 1rem;
-}
-
-.plots-results__info {
-  margin-bottom: 2rem;
-}
-
-.plots-results__heading {
-  margin-bottom: 1rem;
-  color: var(--text-primary);
-}
-
-.plots-results__plots {
-  margin-bottom: 2rem;
-}
-
-.plots-results__remove {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
   justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--plots-surface);
+  background: var(--plots-ink);
 }
 
-.plots-results__add-obs {
-  margin-top: 2rem;
-  text-align: center;
+:is(.plots-page, .checkbox-popup, .gti-popup) input[type='checkbox']:checked {
+  border-color: var(--plots-ink);
 }
 
-.plots-results__add-obs-dropdown {
-  max-width: 400px;
-  margin: 1rem auto 0;
+:is(.plots-page, .checkbox-popup, .gti-popup) input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--plots-focus);
+  outline-offset: 2px;
 }
 
-.plots-results__add-obs-submit {
-  width: 100%;
-  margin-top: 1rem;
+/* Search form (in the sidebar) */
+.plots-search__form {
+  display: grid;
+  gap: 14px;
+  margin: 0;
 }
 
-/* Plotly graph containers (class added by Plotly). */
+.plots-search__field {
+  min-width: 0;
+}
+
+.plots-page .plots-search__label {
+  display: block;
+  padding: 0;
+  margin-bottom: 6px;
+  font: 600 11px/1.6 var(--font-primary);
+  color: var(--about-label);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.plots-page .plots-search__submit {
+  height: 40px;
+}
+
+/* Legacy plot output (graph.js), used when replaying requests stored in the URL. */
+.plots-results__plots:not(:empty) {
+  margin: 24px 0;
+}
+
+/* Plotly graph containers (class added by Plotly). Plotly draws on a white background. */
 .js-plotly-plot {
-  margin: 1rem 0;
   overflow: hidden;
-  background: white;
-  border-radius: 0.75rem;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%);
+  background: #fff;
+  border-radius: 4px;
 }
 
 .js-plotly-plot .trace {

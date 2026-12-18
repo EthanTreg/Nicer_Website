@@ -72,6 +72,8 @@ class PlotRequest:
         GTI query string or list of GTIs
     combined_obs_ids : list[int] | None
         List of combined observation IDs for multi-observation plots
+    observations : list[tuple[int, str]]
+        Observation IDs and their GTI queries for a plot comparing several observations
     plot_types : list[str]
         List of plot types to generate
     screening_params : dict[str, Any]
@@ -85,6 +87,7 @@ class PlotRequest:
     quality: str = ''
     gti_query: str | list[str] = ''
     combined_obs_ids: list[int] = field(default_factory=list)
+    observations: list[tuple[int, str]] = field(default_factory=list)
     plot_types: list[str] = field(default_factory=list)
     screening_params: dict[str, Any] = field(default_factory=dict)
 
@@ -134,6 +137,10 @@ class PlotRequest:
             quality=data.pop('quality', '').lower(),
             gti_query=data.pop('gti_query', ''),
             combined_obs_ids=combined_obs_ids,
+            observations=[
+                (int(obs['obs_id']), str(obs.get('gti_query', '')))
+                for obs in map(dict_to_snake, data.pop('observations', None) or [])
+            ],
             screening_params=dict_to_snake(data.pop('screening_params', {}))
         )
 
@@ -260,6 +267,36 @@ def _calc_light_curve_binning(file_path: str) -> int:
         return 1
 
 
+def _gti_labels(
+        plot_files: QuerySet[Item],
+        file_paths: list[str],
+        labels: list[str] | None) -> list[str] | None:
+    """
+    Trace labels for a plot's files, prefixed by observation ID when they span several.
+
+    Parameters
+    ----------
+    plot_files : QuerySet[Item]
+        Files being plotted, in plotting order.
+    file_paths : list[str]
+        Paths of those files, in the same order.
+    labels : list[str] | None
+        Labels given by the caller, used when the files are from one observation.
+
+    Returns
+    -------
+    list[str] | None
+        One label per file, or labels if the files are from one observation.
+    """
+    obs_gtis: list[tuple[int, int]] = list(plot_files.values_list('obs_id', 'gti'))
+
+    if len({obs_id for obs_id, _ in obs_gtis}) < 2:
+        return labels
+    if len(obs_gtis) != len(file_paths):
+        return labels
+    return [f'{obs_id} GTI{gti}' for obs_id, gti in obs_gtis]
+
+
 def process_plots(
     files: QuerySet[Item],
     plot_req: PlotRequest,
@@ -306,12 +343,13 @@ def process_plots(
         if not plot_files.exists():
             continue
 
-        plot_files = plot_files.order_by('gti')
+        plot_files = plot_files.order_by('obs_id', 'gti')
         max_gti.append(cast(Item, plot_files.last()).gti)
         file_paths = [
             os.path.join(settings.DATA_DIR, file.path, file.name) for file in plot_files
         ]
         gtis = list(plot_files.values_list('gti', flat=True))
+        plot_labels = _gti_labels(plot_files, file_paths, labels)
         bins[plot_type] = calculate_default_binning(file_paths[0], plot_type)  # TODO: Pre-bake default binning in database
 
         if plot_req.apply_screening and plot_type in ('spectrum', 'summed_spectrum'):
@@ -324,6 +362,9 @@ def process_plots(
             screening_summaries[plot_type] = summary
 
             if passed_files:
+                if plot_labels is not None:
+                    label_by_path: dict[str, str] = dict(zip(file_paths, plot_labels))
+                    plot_labels = [label_by_path[path] for path in passed_files]
                 file_paths = passed_files
                 gtis = passed_gtis
             else:
@@ -336,7 +377,7 @@ def process_plots(
             if plot_req.combined_obs_ids else plot_req.obs_id,
             file_paths,
             gtis,
-            gti_labels=labels,
+            gti_labels=plot_labels,
             **{'bg_dash': bg_dash} if plot_type in ('spectrum', 'summed_spectrum') else {}
         ))
     return max_gti, plot_divs, bins, screening_summaries

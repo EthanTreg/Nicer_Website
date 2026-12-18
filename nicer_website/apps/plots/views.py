@@ -6,11 +6,14 @@ import logging as log
 from typing import Any, cast
 
 import numpy as np
+from django.conf import settings
+from django.core.cache import cache
 from django.shortcuts import render
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.http import HttpRequest, JsonResponse, HttpResponse
 
 from src.utils.utils import recursive_snake_to_camel
+from src.apps.plots.hardness_intensity_preprocessing import mean_hardness_intensity
 from nicer_website.apps.file_mgr.models import Item
 from nicer_website.apps.plots.utils import (
     PLOTS,
@@ -128,10 +131,62 @@ def fetch_obs_data(request: HttpRequest) -> JsonResponse:
     )))})
 
 
+def _comparison_files(plot_req: PlotRequest) -> QuerySet[Item]:
+    """
+    Files for a plot comparing several observations, each with its own GTI selection.
+
+    Parameters
+    ----------
+    plot_req : PlotRequest
+        Request whose observations list the observation IDs and GTI queries to plot.
+
+    Returns
+    -------
+    QuerySet[Item]
+        Matching files of the requested quality.
+    """
+    obs_id: int
+    gti_query: str
+    selection: Q = Q()
+
+    for obs_id, gti_query in plot_req.observations:
+        gti_nums: list[int] = parse_num_query(gti_query)
+        selection |= Q(obs_id=obs_id, gti__in=gti_nums) if gti_nums else Q(obs_id=obs_id)
+
+    plot_req.combined_obs_ids = [obs_id for obs_id, _ in plot_req.observations]
+    return Item.objects.filter(selection, quality=plot_req.quality, type=Item.file)
+
+
 def fetch_plot_data(request: HttpRequest) -> JsonResponse:
+    """
+    Generates the requested plots for an observation's GTIs, or for several observations
+    together when the request lists observations.
+
+    Parameters
+    ----------
+    request : HttpRequest
+        Request with the observation ID (or observations), quality, GTI query, plot types and
+        screening options.
+
+    Returns
+    -------
+    JsonResponse
+        JSON response with the Plotly figures and plot metadata, or an error.
+    """
     gti_nums: list[int]
     files: QuerySet[Item]
     plot_req : PlotRequest = PlotRequest.from_request(request)
+
+    if len(plot_req.observations) > 1:
+        files = _comparison_files(plot_req)
+
+        if not files.exists():
+            return JsonResponse({
+                'error': f'No data found for observation IDs: '
+                         f'{", ".join(map(str, plot_req.combined_obs_ids))} with quality: '
+                         f'{plot_req.quality}',
+            })
+        return _plot_response(files, plot_req)
 
     files = Item.objects.filter(
         obs_id=plot_req.obs_id,
@@ -145,7 +200,9 @@ def fetch_plot_data(request: HttpRequest) -> JsonResponse:
                      f'{plot_req.quality}',
         })
 
-    if plot_req.gti_query:
+    if plot_req.gti_query == 'all':
+        pass
+    elif plot_req.gti_query:
         gti_nums = parse_num_query(plot_req.gti_query)
         files = files.filter(gti__in=gti_nums)
     else:
@@ -157,6 +214,25 @@ def fetch_plot_data(request: HttpRequest) -> JsonResponse:
                      f'{plot_req.quality} and GTI query: {plot_req.gti_query}',
         })
 
+    return _plot_response(files, plot_req)
+
+
+def _plot_response(files: QuerySet[Item], plot_req: PlotRequest) -> JsonResponse:
+    """
+    Generates the requested plots for the given files.
+
+    Parameters
+    ----------
+    files : QuerySet[Item]
+        Files to plot.
+    plot_req : PlotRequest
+        Plot settings.
+
+    Returns
+    -------
+    JsonResponse
+        JSON response with the Plotly figures and plot metadata.
+    """
     max_gti, plot_divs, default_binnings, screening_summaries = process_plots(files, plot_req)
     return JsonResponse({
         'plotDivs': plot_divs,
@@ -171,3 +247,70 @@ def fetch_plot_data(request: HttpRequest) -> JsonResponse:
         'defaultBinnings': default_binnings,
         'screeningSummaries': screening_summaries,
     })
+
+
+def fetch_source_summary(request: HttpRequest) -> JsonResponse:
+    """
+    Summarises every observation of a source for the global HID and long-term light curve:
+    start time, GTI count, hardness (4-12 keV / 2-4 keV) and mean intensity.
+
+    Parameters
+    ----------
+    request : HttpRequest
+        Request containing the source name and quality.
+
+    Returns
+    -------
+    JsonResponse
+        JSON response with one entry per observation, ordered by start time, or an error.
+    """
+    obs_id: int
+    paths: list[str]
+    summary: tuple[float, float] | None
+    observations: list[dict[str, Any]] = []
+    files_by_obs: dict[int, list[Item]] = {}
+    plot_req: PlotRequest = PlotRequest.from_request(request)
+    files: QuerySet[Item] = Item.objects.filter(
+        source=plot_req.source,
+        quality=plot_req.quality,
+        type=Item.file,
+        file_type=PLOTS['hardness_intensity_diagram'].file_type,
+    ).exclude(name__regex=r'_BAND\d+').order_by('obs_id', 'gti')
+
+    for file in files:
+        files_by_obs.setdefault(file.obs_id, []).append(file)
+
+    for obs_id, obs_files in files_by_obs.items():
+        paths = [os.path.join(settings.DATA_DIR, file.path, file.name) for file in obs_files]
+        cache_key: str = f'source-summary:{plot_req.quality}:{obs_id}:{len(paths)}'
+        summary = cache.get(cache_key)
+
+        if summary is None:
+            summary = mean_hardness_intensity(paths)
+
+            if summary is not None:
+                cache.set(cache_key, summary, timeout=60 * 60 * 24 * 7)
+
+        if summary is None:
+            continue
+
+        observations.append({
+            'obs_id': obs_id,
+            'start': min(file.tstart_tt for file in obs_files if file.tstart_tt is not None)
+            if any(file.tstart_tt is not None for file in obs_files) else None,
+            'gti_count': len({file.gti for file in obs_files}),
+            'hardness': summary[0],
+            'intensity': summary[1],
+        })
+
+    if not observations:
+        return JsonResponse({
+            'error': f'No light curves found for source: {plot_req.source} with quality: '
+                     f'{plot_req.quality}',
+        })
+
+    observations.sort(key=lambda obs: (obs['start'] is None, obs['start'] or 0, obs['obs_id']))
+    return JsonResponse(recursive_snake_to_camel({
+        'source': plot_req.source,
+        'observations': observations,
+    }))

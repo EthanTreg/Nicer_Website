@@ -32,19 +32,6 @@
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;
   --border-color: #334155;
-  --hover-color: #2d3b50;
-  --header-bg: #1e293b;
-  --alternate-row: #334155;
-}
-
-.dark .hero {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
-}
-
-.dark .card {
-  color: var(--text-primary);
-  background: var(--bg-secondary);
-  border-color: var(--border-color);
 }
 
 .dark .site-header {
@@ -102,9 +89,7 @@
 }
 
 .dark td,
-.dark th,
-.dark .data-table__cell,
-.dark .data-table__heading {
+.dark th {
   color: var(--text-primary);
   border-color: var(--border-color);
 }

@@ -1,86 +1,100 @@
+/* Reusable checkbox popup for plot selection (popup.js), appended to <body>. */
+
 .checkbox-popup-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 1100;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 50%);
+  background: var(--plots-overlay);
 }
 
 .checkbox-popup {
+  box-sizing: border-box;
   width: 90%;
-  max-width: 360px;
+  max-width: 380px;
   max-height: 80vh;
-  padding: 16px 20px;
+  padding: 20px 22px;
   overflow-y: auto;
-  background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
+  color: var(--plots-ink);
+  background: var(--plots-surface);
+  border: 1px solid var(--plots-border);
+  border-radius: 10px;
+  box-shadow: 0 20px 45px rgb(15 23 42 / 25%);
 }
 
 .checkbox-popup__header {
   display: flex;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--plots-rule);
 }
 
 .checkbox-popup__title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--plots-ink);
+  letter-spacing: -0.01em;
 }
 
-.checkbox-popup__close {
+/* Scoped to .checkbox-popup to beat the button base rules. */
+.checkbox-popup .checkbox-popup__close {
+  flex-grow: 0;
   padding: 0 4px;
-  font-size: 1.4rem;
+  font-size: 22px;
   line-height: 1;
-  color: #666;
+  color: var(--plots-subtle);
   cursor: pointer;
   background: none;
   border: none;
+  box-shadow: none;
 }
 
-.checkbox-popup__close:hover {
-  color: #000;
+.checkbox-popup .checkbox-popup__close:hover {
+  color: var(--plots-ink);
+  background: none;
+  box-shadow: none;
+  transform: none;
 }
 
 .checkbox-popup__list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
-.checkbox-popup__item {
+.checkbox-popup__item,
+.checkbox-popup__toggle-row {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
-  font-size: 0.95rem;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--plots-ink);
   cursor: pointer;
 }
 
 .checkbox-popup__toggle-section {
-  padding-top: 10px;
-  margin-bottom: 12px;
-  border-top: 1px solid #eee;
+  padding-top: 12px;
+  margin-bottom: 14px;
+  border-top: 1px solid var(--plots-rule);
 }
 
 .checkbox-popup__toggle-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 0.95rem;
   font-weight: 600;
-  cursor: pointer;
 }
 
 .checkbox-popup__toggle-fields {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-left: 22px;
+  padding-left: 26px;
   margin-top: 10px;
 }
 
@@ -89,28 +103,43 @@
   gap: 8px;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.9rem;
+  font-size: 13px;
+  color: var(--plots-muted);
 }
 
-.checkbox-popup__field-row .checkbox-popup__field-input {
-  width: 80px;
-  padding: 2px 6px;
+.checkbox-popup .checkbox-popup__field-input {
+  box-sizing: border-box;
+  width: 84px;
+  padding: 4px 8px;
+  font-size: 13px;
+  color: var(--plots-ink);
+  background: var(--plots-field);
+  border: 1px solid var(--plots-border);
+  border-radius: 6px;
+}
+
+.checkbox-popup .checkbox-popup__field-input:focus {
+  border-color: var(--plots-border-strong);
+  box-shadow: 0 0 0 3px var(--plots-focus-ring);
 }
 
 .checkbox-popup__toggle-info {
   margin: 4px 0 0;
-  font-size: 0.8rem;
-  color: #666;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--plots-subtle);
 }
 
 .checkbox-popup__error {
   margin: 0 0 12px;
-  font-size: 0.85rem;
-  color: #c0392b;
+  font-size: 13px;
+  color: var(--plots-danger);
 }
 
 .checkbox-popup__footer {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid var(--plots-rule);
 }

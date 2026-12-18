@@ -1,13 +1,20 @@
-{% extends 'base.html' %} {% load static %} {% block head %}
-<link rel="stylesheet" href="{% static '/css/plots/search.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/observations.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/popup.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/status-bar.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/sync-selection.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/gti-plot-popup.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/screening.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/gti-components.css' %}" />
-<link rel="stylesheet" href="{% static '/css/plots/plots-page.css' %}" />
+{% extends 'base.html' %} {% load static %}
+
+{% block title %}Interactive Plots - NASA NICER{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/pages/editorial.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/plots-page.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/workspace.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/theater.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/search.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/observations.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/popup.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/status-bar.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/sync-selection.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/gti-plot-popup.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/screening.css' %}" />
+<link rel="stylesheet" href="{% static 'css/plots/gti-components.css' %}" />
 
 <script src="https://cdn.plot.ly/plotly-3.3.0.min.js" charset="utf-8"></script>
 <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
@@ -16,195 +23,345 @@
   const FETCH_OBS_DATA_URL = "{% url 'plots:fetch_obs_data' %}";
   const FETCH_PLOT_DATA_URL = "{% url 'plots:fetch_plot_data' %}";
   const FETCH_PARTIAL_OBS_URL = "{% url 'plots:fetch_partial_obs' %}";
+  const FETCH_SOURCE_SUMMARY_URL = "{% url 'plots:fetch_source_summary' %}";
   let quality = '{{ quality }}';
 </script>
 
-<script src="{% static '/js/plots/plot.js' %}" type="module"></script>
+<script src="{% static 'js/plots/plot.js' %}" type="module"></script>
+{% endblock %}
 
-{% endblock %} {% block content %}
-<!-- Interactive Plots Header -->
-<section class="hero plots-hero">
-  <div class="container">
-    <div class="hero-content plots-hero__content">
-      <h1 class="plots-hero__title">Interactive Data Analysis</h1>
-      <p class="hero-subtitle plots-hero__subtitle">
-        Explore NICER X-ray timing and spectroscopy data with advanced visualization tools and synchronized multi-plot
-        analysis
+{% block content %}
+<div class="about-page plots-page" id="top">
+  <svg class="about-fabric" aria-hidden="true" focusable="false"></svg>
+  <div class="about-shell">
+    <nav class="detail-breadcrumb" aria-label="Breadcrumb">
+      <a class="detail-breadcrumb__link" href="{% url 'pages:index' %}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Interactive plots</span>
+    </nav>
+
+    <section class="about-intro" aria-labelledby="plots-title">
+      <p class="about-eyebrow">NASA NICER / INTERACTIVE PLOTS</p>
+      <h1 class="about-title about-intro__title" id="plots-title">Interactive Plots<span class="about-period">.</span></h1>
+      <p class="about-text">
+        Spectra, light curves, power density spectra and hardness–intensity diagrams for NICER observations and their
+        good time intervals (GTIs).
       </p>
-    </div>
-  </div>
-</section>
+    </section>
 
-<!-- Search and Filter Section -->
-<section class="section plots-search">
-  <div class="container">
-    <div class="card plots-search__card">
-      <h2 class="plots-search__title">Search Observations</h2>
+    <div class="plots-workspace">
+      <aside class="plots-sidebar" aria-label="Observation controls">
+        <section class="plots-panel" aria-labelledby="plots-search-title">
+          <h2 class="plots-panel__title" id="plots-search-title">Search</h2>
 
-      <form id="fetch-obs" class="plots-search__form" method="post">
-        {% csrf_token %}
-        <div class="row plots-search__row">
-          <div class="column">
-            <label for="search-type">Search by:</label>
-            <select id="search-type" name="obs_search">
-              <option value="true" selected>Observation ID</option>
-              <option value="false">Source Name</option>
-            </select>
-          </div>
-
-          <!-- Observation ID and Source Name Inputs -->
-          <div class="column">
-            <div class="dropdown" id="obs-id-dropdown">
-              <input
-                id="observation-search"
-                class="dropdown__field"
-                name="obs_id"
-                type="text"
-                value="{{ obsID }}"
-                placeholder="Observation ID..."
-              />
-              <div id="observation-options" class="dropdown__content"></div>
+          <form id="fetch-obs" class="plots-search__form" method="post">
+            {% csrf_token %}
+            <div class="plots-search__field">
+              <label class="plots-search__label" for="search-type">Search by</label>
+              <select id="search-type" class="plots-control" name="obs_search">
+                <option value="true" selected>Observation ID</option>
+                <option value="false">Source name</option>
+              </select>
             </div>
 
-            <div class="dropdown" id="source-name-dropdown" hidden>
-              <input
-                id="source-search"
-                class="dropdown__field"
-                name="source"
-                type="text"
-                value="{{ sourceName }}"
-                placeholder="Source Name..."
-              />
-              <div id="source-options" class="dropdown__content"></div>
-            </div>
-          </div>
+            <!-- Observation ID and Source Name Inputs -->
+            <div class="plots-search__field">
+              <div class="dropdown" id="obs-id-dropdown">
+                <label class="plots-search__label" for="observation-search">Observation ID</label>
+                <input
+                  id="observation-search"
+                  class="dropdown__field plots-control"
+                  name="obs_id"
+                  type="text"
+                  value="{{ obsID }}"
+                  placeholder="e.g. 5676031201"
+                  autocomplete="off"
+                />
+                <div id="observation-options" class="dropdown__content"></div>
+              </div>
 
-          <!-- Quality Dropdown -->
-          <div class="column">
-            <div class="dropdown">
-              <input
-                id="quality-select"
-                class="dropdown__field"
-                name="quality"
-                type="text"
-                value="{{ quality }}"
-                placeholder="Quality..."
-                readonly="true"
-              />
-              <div class="dropdown__content">
-                <button class="dropdown__option change-quality" type="button" name="goddard">Goddard</button>
-                <button class="dropdown__option change-quality" type="button" name="gold">Gold</button>
-                <button class="dropdown__option change-quality" type="button" name="silver">Silver</button>
-                <button class="dropdown__option change-quality" type="button" name="radium">Radium</button>
-                <button class="dropdown__option change-quality" type="button" name="pyrite">Pyrite</button>
+              <div class="dropdown" id="source-name-dropdown" hidden>
+                <label class="plots-search__label" for="source-search">Source name</label>
+                <input
+                  id="source-search"
+                  class="dropdown__field plots-control"
+                  name="source"
+                  type="text"
+                  value="{{ sourceName }}"
+                  placeholder="e.g. NGC_3998"
+                  autocomplete="off"
+                />
+                <div id="source-options" class="dropdown__content"></div>
               </div>
             </div>
+
+            <!-- Quality Dropdown -->
+            <div class="plots-search__field">
+              <div class="dropdown">
+                <label class="plots-search__label" for="quality-select">Quality</label>
+                <input
+                  id="quality-select"
+                  class="dropdown__field plots-control plots-control--select"
+                  name="quality"
+                  type="text"
+                  value="{{ quality }}"
+                  placeholder="Any"
+                  readonly="true"
+                />
+                <div class="dropdown__content">
+                  <button class="dropdown__option change-quality" type="button" name="goddard">Goddard</button>
+                  <button class="dropdown__option change-quality" type="button" name="gold">Gold</button>
+                  <button class="dropdown__option change-quality" type="button" name="silver">Silver</button>
+                  <button class="dropdown__option change-quality" type="button" name="radium">Radium</button>
+                  <button class="dropdown__option change-quality" type="button" name="pyrite">Pyrite</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="plots-button plots-button--primary plots-search__submit">Search</button>
+
+            <!-- Advanced Search Button -->
+            <!-- <button type="button" id="advance-search-btn" class="plots-button" disabled>
+              Advanced search (coming soon)
+            </button> -->
+
+            <!-- Advanced Search Section - Commented Out -->
+            <!--
+            <div id="advanced-search" class="advanced-search" hidden>
+              <h3 class="advanced-search__title">Observation ID Summary</h3>
+              <div class="row advanced-search__row">
+                <div class="column">
+                  <label for="ra">RA (degrees):</label>
+                  <input id="ra" name="ra" type="text" placeholder="Right Ascension..." />
+                </div>
+                <div class="column">
+                  <label for="dec">DEC (degrees):</label>
+                  <input id="dec" name="dec" type="text" placeholder="Declination..." />
+                </div>
+                <div class="column">
+                  <label for="tstart_tt">TStart_TT:</label>
+                  <input id="tstart_tt" name="tstart_tt" type="text" placeholder="Tstart_tt..." />
+                </div>
+                <div class="column">
+                  <label for="tstop_tt">TStop_TT:</label>
+                  <input id="tstop_tt" name="tstop_tt" type="text" placeholder="Tstop_tt..." />
+                </div>
+              </div>
+              <div class="row advanced-search__row">
+                <div class="column">
+                  <label for="ndets_used">Detectors Used:</label>
+                  <input id="ndets_used" name="ndets_used" type="text" placeholder="ndets_used..." />
+                </div>
+                <div class="column">
+                  <label for="ushoot_net_rate">Undershoot Rate:</label>
+                  <input id="ushoot_net_rate" name="ushoot_net_rate" type="text" placeholder="Undershoot..." />
+                </div>
+                <div class="column">
+                  <label for="oshoot_net_rate">Overshoot Rate:</label>
+                  <input id="oshoot_net_rate" name="oshoot_net_rate" type="text" placeholder="Overshoot..." />
+                </div>
+              </div>
+            </div>
+            -->
+          </form>
+        </section>
+
+        <section class="plots-panel" aria-labelledby="results-title">
+          <h2 class="plots-panel__title">
+            <span id="results-title">Results</span>
+            <span class="plots-panel__count" id="results-count"></span>
+          </h2>
+          <input
+            id="results-filter"
+            class="plots-control plots-control--compact plots-list__filter"
+            type="search"
+            placeholder="Filter observation IDs"
+            aria-label="Filter observation IDs"
+            hidden
+          />
+          <ul id="results-list" class="plots-list plots-list--scroll"></ul>
+          <p class="plots-panel__empty" id="results-empty">Observations found by a search appear here.</p>
+        </section>
+
+        <section class="plots-panel" id="selected-panel" aria-labelledby="selected-title" hidden>
+          <h2 class="plots-panel__title" id="selected-title">Selected</h2>
+          <p class="plots-panel__hint">Tick (or double-click) observations to plot them together.</p>
+          <ul id="selected-list" class="plots-list plots-list--scroll"></ul>
+        </section>
+
+        <section class="plots-panel" id="active-panel" aria-labelledby="active-title" hidden>
+          <h2 class="plots-panel__title">Observation <span class="plots-panel__count" id="active-title"></span></h2>
+          <dl class="plots-meta" id="active-meta"></dl>
+
+          <form id="plot-form" class="plots-options" method="post">
+            <fieldset class="plots-options__group">
+              <legend class="plots-search__label">GTIs</legend>
+              <div class="plots-options__toolbar">
+                <span class="plots-options__summary" id="gti-summary"></span>
+                <button type="button" class="plots-text-button" data-gti-select="all">All</button>
+                <button type="button" class="plots-text-button" data-gti-select="none">None</button>
+              </div>
+              <div class="plots-chips" id="gti-chips"></div>
+            </fieldset>
+
+            <fieldset class="plots-options__group">
+              <legend class="plots-search__label">Plot types</legend>
+              <label class="plots-check"><input type="checkbox" name="plotTypes" value="spectrum" /> Spectrum</label>
+              <label class="plots-check"><input type="checkbox" name="plotTypes" value="summed-spectrum" /> Summed spectrum</label>
+              <label class="plots-check"><input type="checkbox" name="plotTypes" value="light-curve" /> Light curve</label>
+              <label class="plots-check"><input type="checkbox" name="plotTypes" value="power-density-spectrum" /> Power density spectrum</label>
+              <label class="plots-check"><input type="checkbox" name="plotTypes" value="hardness-intensity-diagram" /> Hardness–intensity diagram</label>
+            </fieldset>
+
+            <fieldset class="plots-options__group">
+              <legend class="plots-search__label">Background screening</legend>
+              <label class="plots-check">
+                <input type="checkbox" name="applyScreening" />
+                Exclude background-dominated GTIs
+              </label>
+              <div class="plots-options__fields" id="screening-fields" hidden>
+                <label class="plots-options__field">
+                  Energy low (keV)
+                  <input class="plots-control plots-control--compact" type="number" name="screeningEnergyLow" value="2.0" step="0.1" min="0.3" max="10" />
+                </label>
+                <label class="plots-options__field">
+                  Energy high (keV)
+                  <input class="plots-control plots-control--compact" type="number" name="screeningEnergyHigh" value="5.0" step="0.1" min="0.3" max="12" />
+                </label>
+                <label class="plots-options__field">
+                  Min. bad channels
+                  <input class="plots-control plots-control--compact" type="number" name="screeningMinBadChannels" value="2" min="1" max="100" />
+                </label>
+                <p class="plots-options__info">
+                  Excludes GTIs where the background exceeds the source in at least this many channels within the
+                  energy range. Applies to spectra only.
+                </p>
+              </div>
+            </fieldset>
+
+            <p class="plots-options__compare" id="compare-note" hidden>
+              <span id="compare-text"></span>
+              <button type="button" class="plots-text-button" id="compare-clear">Clear</button>
+            </p>
+
+            <p class="plots-options__error" id="plot-error" role="alert" hidden></p>
+
+            <div class="plots-options__actions">
+              <button type="button" class="plots-button" id="download-active">Download</button>
+              <button type="submit" class="plots-button plots-button--primary" id="plot-submit">Plot</button>
+            </div>
+          </form>
+        </section>
+      </aside>
+
+      <div class="plots-main">
+        <p class="about-text plots-main__empty" id="workspace-empty">
+          Search for an observation ID or source, then choose an observation to see its GTIs and plot it.
+        </p>
+
+        <section class="plots-main__section" id="source-overview" aria-labelledby="source-overview-title" hidden>
+          <div class="about-label-bar">
+            <span id="source-overview-title">SOURCE</span>
+            <span id="source-overview-count">ALL OBSERVATIONS</span>
           </div>
-
-          <!-- Submit Button -->
-          <div class="column plots-search__submit-column">
-            <button type="submit" class="btn btn-primary plots-search__submit">
-              <i class="fas fa-search"></i>
-              Search
-            </button>
-          </div>
-        </div>
-
-        <!-- Advanced Search Button -->
-        <!-- <div class="advanced-search-toggle">
-          <button type="button" id="advance-search-btn" class="btn btn-outline" disabled>
-            <i class="fas fa-filter"></i>
-            Advanced Search (Coming Soon)
-          </button>
-        </div> -->
-
-        <!-- Advanced Search Section - Commented Out -->
-        <!--
-        <div id="advanced-search" class="advanced-search" hidden>
-          <h3 class="advanced-search__title">Observation ID Summary</h3>
-          <div class="row advanced-search__row">
-            <div class="column">
-              <label for="ra">RA (degrees):</label>
-              <input id="ra" name="ra" type="text" placeholder="Right Ascension..." />
-            </div>
-            <div class="column">
-              <label for="dec">DEC (degrees):</label>
-              <input id="dec" name="dec" type="text" placeholder="Declination..." />
-            </div>
-            <div class="column">
-              <label for="tstart_tt">TStart_TT:</label>
-              <input id="tstart_tt" name="tstart_tt" type="text" placeholder="Tstart_tt..." />
-            </div>
-            <div class="column">
-              <label for="tstop_tt">TStop_TT:</label>
-              <input id="tstop_tt" name="tstop_tt" type="text" placeholder="Tstop_tt..." />
+          <div class="source-overview__toolbar">
+            <p class="source-overview__hint" id="source-overview-hint">
+              The global HID and long-term light curve show one point per observation of this source.
+            </p>
+            <div class="source-overview__actions">
+              <button type="button" class="plots-button" id="source-overview-load">Show global HID</button>
+              <button type="button" class="plots-button plots-button--primary" id="theater-open" hidden>LC theater</button>
             </div>
           </div>
-          <div class="row advanced-search__row">
-            <div class="column">
-              <label for="ndets_used">Detectors Used:</label>
-              <input id="ndets_used" name="ndets_used" type="text" placeholder="ndets_used..." />
-            </div>
-            <div class="column">
-              <label for="ushoot_net_rate">Undershoot Rate:</label>
-              <input
-                id="ushoot_net_rate"
-                name="ushoot_net_rate"
-                type="text"
-                placeholder="Undershoot..."
-              />
-            </div>
-            <div class="column">
-              <label for="oshoot_net_rate">Overshoot Rate:</label>
-              <input
-                id="oshoot_net_rate"
-                name="oshoot_net_rate"
-                type="text"
-                placeholder="Overshoot..."
-              />
-            </div>
+          <p class="plots-options__error" id="source-overview-error" role="alert" hidden></p>
+          <div class="source-overview__plots" id="source-overview-plots" hidden>
+            <figure class="plots-grid__item source-overview__figure">
+              <figcaption class="plots-grid__title">Global HID</figcaption>
+              <div class="source-overview__plot" id="global-hid-plot"></div>
+            </figure>
+            <figure class="plots-grid__item source-overview__figure">
+              <figcaption class="plots-grid__title">Long-term light curve</figcaption>
+              <div class="source-overview__plot" id="global-lc-plot"></div>
+            </figure>
           </div>
-        </div>
-        -->
-      </form>
-    </div>
-  </div>
-</section>
+        </section>
 
-<!-- Results Section -->
-<section class="section">
-  <div class="container">
-    <div id="obs-info" class="info-container plots-results__info" hidden>
-      <h3 class="plots-results__heading">Observation Information</h3>
-      <table id="obs-info-table" class="data-table data-table--observations"></table>
-    </div>
+        <section class="plots-main__section" id="gti-details" aria-labelledby="gti-details-title" hidden>
+          <div class="about-label-bar">
+            <span id="gti-details-title">GTI DETAILS</span>
+            <span>ACTIVE OBSERVATION</span>
+          </div>
+          <div class="info-container">
+            <table id="gti-details-table" class="gti-table gti-table--details"></table>
+          </div>
+        </section>
 
-    <div id="plots" class="plots-results__plots"></div>
+        <section class="plots-main__section" id="plot-blocks-section" aria-labelledby="plot-blocks-title" hidden>
+          <div class="about-label-bar">
+            <span id="plot-blocks-title">PLOTS</span>
+            <span>NEWEST FIRST</span>
+          </div>
+          <div id="plot-blocks" class="plot-blocks"></div>
+        </section>
 
-    <div id="remove-obs" class="plots-results__remove"></div>
-
-    <form id="add-obs" class="plots-results__add-obs" method="post" hidden>
-      {% csrf_token %}
-      <button id="add-obs-btn" type="button" class="btn btn-outline">
-        <i class="fas fa-plus"></i>
-        Add Another Observation
-      </button>
-      <div id="add-obs-dropdown" class="dropdown plots-results__add-obs-dropdown" hidden>
-        <input
-          id="additional-observation-search"
-          class="dropdown__field"
-          name="obs_id"
-          type="text"
-          value="{{ obsID }}"
-          placeholder="Enter Observation ID..."
-        />
-        <div class="dropdown__content"></div>
-        <button type="submit" class="btn btn-primary plots-results__add-obs-submit">
-          <i class="fas fa-check"></i>
-          Add
-        </button>
+        <!-- Filled by legacy flows (graph.js) when replaying plot requests stored in the URL. -->
+        <div id="plots" class="plots-results__plots"></div>
       </div>
-    </form>
+    </div>
   </div>
-</section>
+
+  <dialog class="theater" id="theater" aria-labelledby="theater-title">
+    <header class="theater__header">
+      <div>
+        <p class="theater__eyebrow">LC THEATER / <span id="theater-source"></span></p>
+        <h2 class="theater__title" id="theater-title"></h2>
+        <p class="theater__meta" id="theater-meta"></p>
+      </div>
+      <button type="button" class="plots-button theater__close" id="theater-close" aria-label="Close LC theater">×</button>
+    </header>
+
+    <div class="theater__body">
+      <div class="theater__grid">
+        <figure class="theater__panel">
+          <figcaption class="plots-grid__title">Global HID</figcaption>
+          <div class="theater__plot" id="theater-global-hid"></div>
+        </figure>
+        <figure class="theater__panel">
+          <figcaption class="plots-grid__title">Long-term light curve</figcaption>
+          <div class="theater__plot" id="theater-global-lc"></div>
+        </figure>
+        <figure class="theater__panel">
+          <figcaption class="plots-grid__title">Spectrum</figcaption>
+          <div class="theater__plot" id="theater-spectrum" data-plot-type="spectrum"></div>
+        </figure>
+        <figure class="theater__panel">
+          <figcaption class="plots-grid__title">Light curve</figcaption>
+          <div class="theater__plot" id="theater-light-curve" data-plot-type="light-curve"></div>
+        </figure>
+        <figure class="theater__panel">
+          <figcaption class="plots-grid__title">Power density spectrum</figcaption>
+          <div class="theater__plot" id="theater-pds" data-plot-type="power-density-spectrum"></div>
+        </figure>
+        <figure class="theater__panel">
+          <figcaption class="plots-grid__title">Hardness–intensity diagram</figcaption>
+          <div class="theater__plot" id="theater-hid" data-plot-type="hardness-intensity-diagram"></div>
+        </figure>
+      </div>
+      <ol class="plots-list theater__list" id="theater-list"></ol>
+    </div>
+
+    <footer class="theater__controls">
+      <button type="button" class="plots-button" id="theater-prev" aria-label="Previous observation">←</button>
+      <button type="button" class="plots-button plots-button--primary theater__play" id="theater-play">Play</button>
+      <button type="button" class="plots-button" id="theater-next" aria-label="Next observation">→</button>
+      <input class="theater__slider" id="theater-slider" type="range" min="0" value="0" aria-label="Observation in sequence" />
+      <span class="theater__status" id="theater-status" role="status"></span>
+      <button type="button" class="plots-button" id="theater-gif">Save GIF</button>
+    </footer>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/about-fabric.js' %}" defer></script>
 {% endblock %}
